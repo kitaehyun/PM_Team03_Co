@@ -1,0 +1,15 @@
+# Build outputs
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+Makefile
+compile_commands.json
+
+# Runtime save files
+saves/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
