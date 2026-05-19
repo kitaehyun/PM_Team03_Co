@@ -1,6 +1,7 @@
 #pragma once
 
 #include "entity/Crop.h"
+#include "entity/Livestock.h"
 
 #include <iosfwd>
 #include <map>
@@ -23,13 +24,16 @@ public:
 
     void update();
     void removeHarvestedCrops();
+    void removeDeadLivestock();
 
     bool isInside(int x, int y) const;
     char getTile(int x, int y) const;
     void setTile(int x, int y, char tile);
     bool canMoveTo(int x, int y) const;
     bool canPlantAt(int x, int y) const;
+    bool canPlaceLivestockAt(int x, int y) const;
 
+    // 작물 관련
     Crop* getCropAt(int x, int y);
     const Crop* getCropAt(int x, int y) const;
     bool hasCropAt(int x, int y) const;
@@ -37,11 +41,25 @@ public:
     bool waterCropAt(int x, int y);
     bool harvestCropAt(int x, int y, Player& player);
 
+    // 가축 관련
+    Livestock* getLivestockAt(int x, int y);
+    const Livestock* getLivestockAt(int x, int y) const;
+    bool hasLivestockAt(int x, int y) const;
+    bool placeLivestockAt(int x, int y, Livestock* livestock);
+    bool collectLivestockAt(int x, int y, Player& player);
+    const std::map<std::string, Livestock*>& getLivestocks() const;
+
+    // 타일 관련
     bool purifyTile(Player& player, int x, int y);
     bool tillTile(Player& player, int x, int y);
+    bool buildLivestockPen(Player& player, int x, int y);  // 축사 건설
+
+    // 오염도 관련
+    int getPollutionLevel() const;
+    void setPollutionLevel(int level);
+    void reducePollution(int amount);
 
     const std::map<std::string, Crop*>& getCrops() const;
-
     const std::string& getName() const;
 
     void save(std::ostream& out) const;
@@ -52,9 +70,12 @@ private:
 
     std::string makePositionKey(int x, int y) const;
     void clearCrops();
+    void clearLivestocks();
     void copyFrom(const Region& other);
 
     std::string name;
     std::vector<std::string> tiles;
     std::map<std::string, Crop*> crops;
+    std::map<std::string, Livestock*> livestocks;
+    int pollutionLevel;  // 현재 오염도 (0~100)
 };

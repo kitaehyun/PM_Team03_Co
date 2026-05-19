@@ -24,8 +24,15 @@ bool Marketplace::sell(Player& player, const std::string& itemName, int quantity
         return false;
     }
 
-    const int price = getPrice(itemName);
-    if (price <= 0 || !player.getInventory().hasItem(itemName, quantity)) {
+    // 인벤토리에서 아이템 찾기
+    const Item* item = player.getInventory().findItem(itemName);
+    if (item == nullptr || item->getQuantity() < quantity) {
+        return false;
+    }
+
+    // 아이템 자체의 basePrice 사용 (등급별 가격이 이미 반영되어 있음)
+    const int price = item->getBasePrice();
+    if (price <= 0) {
         return false;
     }
 
@@ -36,6 +43,7 @@ bool Marketplace::sell(Player& player, const std::string& itemName, int quantity
     player.earnMoney(price * quantity);
     return true;
 }
+
 
 void Marketplace::printPrices() const {
     std::cout << "Market prices:\n";

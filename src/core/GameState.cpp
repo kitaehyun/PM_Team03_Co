@@ -4,11 +4,28 @@
 #include <ostream>
 #include <string>
 
+#include "world/Region.h"
+#include "world/World.h"
+#include <algorithm>
+
 GameState::GameState() = default;
 
+// void GameState::update() {
+//     world.update();
+// }
 void GameState::update() {
     world.update();
+
+    // [TEST] 5의 배수 일차마다 오염도 10 상승
+    int currentDay = timeManager.getCurrentDay();
+    if (currentDay % 5 == 0) {
+        Region& region = world.getCurrentRegion();
+        int newPollution = std::min(200, region.getPollutionLevel() + 10);
+        region.setPollutionLevel(newPollution);
+    }
 }
+
+
 
 Player& GameState::getPlayer() {
     return player;
