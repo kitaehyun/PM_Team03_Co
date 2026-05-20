@@ -1,9 +1,24 @@
 #include "entity/Crop.h"
 
+#include "item/ItemDatabase.h"
 #include "player/Player.h"
 
 #include <istream>
 #include <ostream>
+#include <string>
+
+namespace {
+std::string getCropProductId(const std::string& cropName) {
+    if (cropName == "Potato") {
+        return "potato";
+    }
+    if (cropName == "Carrot") {
+        return "carrot";
+    }
+
+    return "";
+}
+}
 
 int Crop::nextId = 1;
 
@@ -50,6 +65,13 @@ Item Crop::harvest() {
     }
 
     harvested = true;
+
+    const ItemDatabase itemDatabase;
+    const ItemData* itemData = itemDatabase.findItem(getCropProductId(name));
+    if (itemData != nullptr) {
+        return Item(itemData->id, itemData->name, 1, itemData->baseSellPrice, itemData->maxStack);
+    }
+
     return Item(name, 1, basePrice);
 }
 

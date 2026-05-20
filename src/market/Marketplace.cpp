@@ -1,22 +1,40 @@
 #include "market/Marketplace.h"
 
 #include "item/Item.h"
+#include "item/ItemDatabase.h"
 #include "player/Player.h"
 
 #include <iostream>
 #include <istream>
 #include <ostream>
 
-Marketplace::Marketplace()
-    : prices{{"Potato", 20}, {"Carrot", 30}, {"Wheat", 40}} {}
+Marketplace::Marketplace() {
+    const ItemDatabase itemDatabase;
+    for (const ItemData& item : itemDatabase.getItemsByType(ItemType::CropProduct)) {
+        prices[item.id] = item.baseSellPrice;
+    }
+}
 
 int Marketplace::getPrice(const std::string& itemName) const {
     auto found = prices.find(itemName);
-    if (found == prices.end()) {
-        return 0;
+    if (found != prices.end()) {
+        return found->second;
     }
 
-    return found->second;
+    const ItemDatabase itemDatabase;
+    for (const ItemData& item : itemDatabase.getAllItems()) {
+        if (item.id == itemName || item.name == itemName) {
+            found = prices.find(item.id);
+            if (found != prices.end()) {
+                return found->second;
+            }
+
+            found = prices.find(item.name);
+            return found == prices.end() ? item.baseSellPrice : found->second;
+        }
+    }
+
+    return 0;
 }
 
 bool Marketplace::sell(Player& player, const std::string& itemName, int quantity) {
