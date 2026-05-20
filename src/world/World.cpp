@@ -4,10 +4,61 @@
 
 #include <istream>
 #include <ostream>
+#include <string>
+#include <vector>
 
-World::World() : currentRegionIndex(0) {
+namespace {
+constexpr int GridWidth = 3;
+constexpr int GridHeight = 3;
+constexpr int StartingRegionIndex = 4;
+
+int getGridX(int regionIndex) {
+    return regionIndex % GridWidth;
+}
+
+int getGridY(int regionIndex) {
+    return regionIndex / GridWidth;
+}
+
+int getRegionIndex(int gridX, int gridY) {
+    return gridY * GridWidth + gridX;
+}
+
+int getPreferredRegionIndexForName(const std::string& name) {
+    if (name == "North_West_Wastes" || name == "North_West_Field") {
+        return 0;
+    }
+    if (name == "North_Field") {
+        return 1;
+    }
+    if (name == "North_East_Ruins" || name == "North_East_Field") {
+        return 2;
+    }
+    if (name == "West_Field") {
+        return 3;
+    }
+    if (name == "Starting_Farm") {
+        return 4;
+    }
+    if (name == "East_Field") {
+        return 5;
+    }
+    if (name == "South_West_Marsh" || name == "South_West_Field") {
+        return 6;
+    }
+    if (name == "South_Field") {
+        return 7;
+    }
+    if (name == "South_East_Basin" || name == "South_East_Field") {
+        return 8;
+    }
+
+    return -1;
+}
+}
+
+World::World() : currentRegionIndex(StartingRegionIndex) {
     initializeRegions();
-    initializePortals();
 }
 
 Region& World::getCurrentRegion() {
@@ -34,25 +85,61 @@ int World::getCurrentRegionIndex() const {
     return currentRegionIndex;
 }
 
-const Portal* World::findPortalAt(int x, int y) const {
-    for (const Portal& portal : portals) {
-        if (portal.fromRegion == currentRegionIndex &&
-            portal.fromX == x &&
-            portal.fromY == y) {
-            return &portal;
-        }
+int World::getAdjacentRegionIndex(Direction direction) const {
+    int gridX = getGridX(currentRegionIndex);
+    int gridY = getGridY(currentRegionIndex);
+
+    switch (direction) {
+    case Direction::North:
+        --gridY;
+        break;
+    case Direction::South:
+        ++gridY;
+        break;
+    case Direction::West:
+        --gridX;
+        break;
+    case Direction::East:
+        ++gridX;
+        break;
     }
 
-    return nullptr;
+    if (gridX < 0 || gridX >= GridWidth || gridY < 0 || gridY >= GridHeight) {
+        return -1;
+    }
+
+    return getRegionIndex(gridX, gridY);
 }
 
-void World::moveThroughPortal(const Portal& portal, Player& player) {
-    if (portal.toRegion < 0 || portal.toRegion >= static_cast<int>(regions.size())) {
-        return;
+bool World::canMoveRegion(Direction direction) const {
+    const int targetIndex = getAdjacentRegionIndex(direction);
+    return targetIndex >= 0 && targetIndex < static_cast<int>(regions.size());
+}
+
+bool World::moveRegion(Direction direction, Player& player) {
+    const int targetIndex = getAdjacentRegionIndex(direction);
+    if (targetIndex < 0 || targetIndex >= static_cast<int>(regions.size())) {
+        return false;
     }
 
-    currentRegionIndex = portal.toRegion;
-    player.setPosition(portal.toX, portal.toY);
+    currentRegionIndex = targetIndex;
+
+    switch (direction) {
+    case Direction::North:
+        player.setPosition(8, 11);
+        break;
+    case Direction::South:
+        player.setPosition(8, 1);
+        break;
+    case Direction::West:
+        player.setPosition(15, 6);
+        break;
+    case Direction::East:
+        player.setPosition(1, 6);
+        break;
+    }
+
+    return true;
 }
 
 void World::update() {
@@ -94,47 +181,43 @@ void World::load(std::istream& in) {
         loadedRegions.push_back(region);
     }
 
-    regions = loadedRegions;
-    if (regions.size() < 5) {
-        const std::vector<std::string> defaultNames = {
-            "Starting_Farm",
-            "North_West_Field",
-            "North_East_Field",
-            "South_West_Field",
-            "South_East_Field",
-        };
-
-        for (std::size_t i = regions.size(); i < defaultNames.size(); ++i) {
-            regions.emplace_back(defaultNames[i]);
+    if (loadedRegions.size() == 9) {
+        regions = loadedRegions;
+    } else {
+        initializeRegions();
+        for (const Region& region : loadedRegions) {
+            const int targetIndex = getPreferredRegionIndexForName(region.getName());
+            if (targetIndex >= 0 && targetIndex < static_cast<int>(regions.size())) {
+                regions[static_cast<std::size_t>(targetIndex)] = region;
+            }
         }
     }
 
-    currentRegionIndex = loadedCurrentRegionIndex;
+    if (loadedCurrentRegionIndex >= 0 &&
+        loadedCurrentRegionIndex < static_cast<int>(loadedRegions.size())) {
+        const int preferredIndex =
+            getPreferredRegionIndexForName(loadedRegions[static_cast<std::size_t>(loadedCurrentRegionIndex)].getName());
+        currentRegionIndex = preferredIndex >= 0 ? preferredIndex : loadedCurrentRegionIndex;
+    } else {
+        currentRegionIndex = StartingRegionIndex;
+    }
+
     if (currentRegionIndex < 0 ||
         currentRegionIndex >= static_cast<int>(regions.size())) {
-        currentRegionIndex = 0;
+        currentRegionIndex = StartingRegionIndex;
     }
 }
 
 void World::initializeRegions() {
     regions.clear();
+    regions.emplace_back("North_West_Wastes");
+    regions.emplace_back("North_Field");
+    regions.emplace_back("North_East_Ruins");
+    regions.emplace_back("West_Field");
     regions.emplace_back("Starting_Farm");
-    regions.emplace_back("North_West_Field");
-    regions.emplace_back("North_East_Field");
-    regions.emplace_back("South_West_Field");
-    regions.emplace_back("South_East_Field");
-    currentRegionIndex = 0;
-}
-
-void World::initializePortals() {
-    portals = {
-        {0, 0, 0, 1, 14, 10, "North_West_Field"},
-        {0, 15, 0, 2, 1, 10, "North_East_Field"},
-        {0, 0, 11, 3, 14, 1, "South_West_Field"},
-        {0, 15, 11, 4, 1, 1, "South_East_Field"},
-        {1, 15, 11, 0, 1, 1, "Starting_Farm"},
-        {2, 0, 11, 0, 14, 1, "Starting_Farm"},
-        {3, 15, 0, 0, 1, 10, "Starting_Farm"},
-        {4, 0, 0, 0, 14, 10, "Starting_Farm"},
-    };
+    regions.emplace_back("East_Field");
+    regions.emplace_back("South_West_Marsh");
+    regions.emplace_back("South_Field");
+    regions.emplace_back("South_East_Basin");
+    currentRegionIndex = StartingRegionIndex;
 }

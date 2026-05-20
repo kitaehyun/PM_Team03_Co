@@ -2,6 +2,7 @@
 
 #include "core/GameState.h"
 #include "core/SaveManager.h"
+#include "world/World.h"
 
 class Game {
 public:
@@ -12,7 +13,7 @@ private:
     void printMenu() const;
     void processCommand(char command);
     void movePlayer(int dx, int dy);
-    void checkPortal();
+    void checkPortal(Direction direction);
     void displayCurrentMap() const;
     void showFarmStatus() const;
 

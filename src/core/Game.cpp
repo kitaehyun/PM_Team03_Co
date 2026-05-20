@@ -12,6 +12,30 @@ constexpr const char* SaveFilePath = "saves/save.txt";
 constexpr int PotatoGrowthTime = 3;
 constexpr int PotatoBasePrice = 20;
 
+bool getPortalDirection(int x, int y, Direction& direction) {
+    if (x == 8 && y == 0) {
+        direction = Direction::North;
+        return true;
+    }
+
+    if (x == 0 && y == 6) {
+        direction = Direction::West;
+        return true;
+    }
+
+    if (x == 8 && y == 12) {
+        direction = Direction::South;
+        return true;
+    }
+
+    if (x == 16 && y == 6) {
+        direction = Direction::East;
+        return true;
+    }
+
+    return false;
+}
+
 char displayTile(char tile) {
     switch (tile) {
     case 'C':
@@ -26,6 +50,10 @@ char displayTile(char tile) {
         return '#';
     case 'H':
         return 'H';
+    case 'S':
+        return 'S';
+    case 'M':
+        return 'M';
     default:
         return tile;
     }
@@ -202,18 +230,23 @@ void Game::movePlayer(int dx, int dy) {
 
     player.move(dx, dy);
     std::cout << "Moved to (" << player.getX() << ", " << player.getY() << ").\n";
-    checkPortal();
+
+    Direction direction = Direction::North;
+    if (getPortalDirection(player.getX(), player.getY(), direction)) {
+        checkPortal(direction);
+    }
 }
 
-void Game::checkPortal() {
+void Game::checkPortal(Direction direction) {
     Player& player = gameState.getPlayer();
     World& world = gameState.getWorld();
-    const Portal* portal = world.findPortalAt(player.getX(), player.getY());
-    if (portal == nullptr) {
+    const int targetRegionIndex = world.getAdjacentRegionIndex(direction);
+    if (targetRegionIndex < 0 || !world.canMoveRegion(direction)) {
+        std::cout << "There is no region in that direction.\n";
         return;
     }
 
-    std::cout << "Move to " << world.getRegionName(portal->toRegion) << "? (y/n): ";
+    std::cout << "Move to " << world.getRegionName(targetRegionIndex) << "? (y/n): ";
     char confirm = '\0';
     if (!(std::cin >> confirm)) {
         std::cin.clear();
@@ -224,7 +257,7 @@ void Game::checkPortal() {
 
     confirm = static_cast<char>(std::tolower(static_cast<unsigned char>(confirm)));
     if (confirm == 'y') {
-        world.moveThroughPortal(*portal, player);
+        world.moveRegion(direction, player);
         std::cout << "Moved to " << world.getCurrentRegionName()
                   << " at (" << player.getX() << ", " << player.getY() << ").\n";
     } else {
@@ -239,7 +272,7 @@ void Game::displayCurrentMap() const {
 
     std::cout << "=== Apocalypse Farm Rebirth ===\n";
     std::cout << "Day: " << gameState.getTimeManager().getCurrentDay()
-              << " | Map: " << (world.getCurrentRegionIndex() + 1)
+              << " | Region: " << world.getCurrentRegionIndex()
               << " (" << world.getCurrentRegionName() << ")"
               << " | Pos: (" << player.getX() << ", " << player.getY() << ")"
               << " | Level: " << player.getLevel()
@@ -263,7 +296,7 @@ void Game::displayCurrentMap() const {
         std::cout << '\n';
     }
 
-    std::cout << "Legend: @ player, . clean, = farm, x polluted, ~ water, # ruin, + crop, * ready\n";
+    std::cout << "Legend: @ player, . clean, = farm, x polluted, ~ water, # ruin, H home, S shop, M market, + crop, * ready\n";
 }
 
 void Game::showFarmStatus() const {
@@ -274,7 +307,7 @@ void Game::showFarmStatus() const {
     displayCurrentMap();
     std::cout << "Farm Status\n";
     std::cout << "Day: " << gameState.getTimeManager().getCurrentDay() << '\n';
-    std::cout << "Map: " << (world.getCurrentRegionIndex() + 1)
+    std::cout << "Region: " << world.getCurrentRegionIndex()
               << " (" << world.getCurrentRegionName() << ")\n";
     std::cout << "Position: (" << player.getX() << ", " << player.getY() << ")\n";
     std::cout << "Level: " << player.getLevel() << '\n';

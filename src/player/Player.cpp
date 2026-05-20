@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-Player::Player() : level(1), exp(0), money(100), x(6), y(5) {}
+Player::Player() : level(1), exp(0), money(100), x(8), y(6) {}
 
 void Player::gainExp(int amount) {
     if (amount <= 0) {
@@ -99,8 +99,8 @@ void Player::load(std::istream& in) {
         x = values[3];
         y = values[4];
     } else {
-        x = 6;
-        y = 5;
+        x = 8;
+        y = 6;
     }
 
     inventory.load(in);
