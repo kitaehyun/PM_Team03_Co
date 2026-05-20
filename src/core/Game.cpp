@@ -287,6 +287,11 @@ void Game::displayCurrentMap() const {
 
             const Crop* crop = region.getCropAt(x, y);
             if (crop != nullptr) {
+                if (crop->isWatered() && !crop->isHarvestable()) {
+                    std::cout << 'o';
+                    continue;
+                }
+
                 std::cout << (crop->isHarvestable() ? '*' : '+');
                 continue;
             }
@@ -296,7 +301,7 @@ void Game::displayCurrentMap() const {
         std::cout << '\n';
     }
 
-    std::cout << "Legend: @ player, . clean, = farm, x polluted, ~ water, # ruin, H home, S shop, M market, + crop, * ready\n";
+    std::cout << "Legend: @ player, . clean, = farm, x polluted, ~ water, # ruin, H home, S shop, M market, + crop, o watered crop, * ready\n";
 }
 
 void Game::showFarmStatus() const {

@@ -195,8 +195,15 @@ void Region::save(std::ostream& out) const {
         out << row << '\n';
     }
 
+    std::size_t savedCropCount = 0;
+    for (const auto& pair : crops) {
+        if (pair.second != nullptr) {
+            ++savedCropCount;
+        }
+    }
+
     out << "[CROPS]\n";
-    out << crops.size() << '\n';
+    out << savedCropCount << '\n';
     for (const auto& pair : crops) {
         const Crop* crop = pair.second;
         if (crop == nullptr) {
@@ -341,8 +348,8 @@ void Region::applyNamedTiles() {
     }
 
     setTile(8, 6, 'H');
-    setTile(7, 6, 'S');
-    setTile(9, 6, 'M');
+    setTile(6, 6, 'S');
+    setTile(10, 6, 'M');
 }
 
 void Region::clearCrops() {
