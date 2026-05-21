@@ -111,9 +111,14 @@ void Game::processCommand(char command) {
 
     case 'p':
         if (region.purifyTile(player, player.getX(), player.getY())) {
-            std::cout << "Purified this tile for 25 money.\n";
+            std::cout << "Purified soil pollution at this position.\n";
+            std::cout << "Current pollution: "
+                    << region.getSoilPollutionValueAt(player.getX(), player.getY())
+                    << " / "
+                    << region.getSoilPollutionStageAt(player.getX(), player.getY())
+                    << '\n';
         } else {
-            std::cout << "Cannot purify this tile. It must be polluted land and you need 25 money.\n";
+            std::cout << "Cannot purify here. This position is already clean, has no soil pollution, or you need 25 money.\n";
         }
         break;
 
@@ -269,6 +274,7 @@ void Game::displayCurrentMap() const {
     const Player& player = gameState.getPlayer();
     const World& world = gameState.getWorld();
     const Region& region = world.getCurrentRegion();
+    
 
     std::cout << "=== Apocalypse Farm Rebirth ===\n";
     std::cout << "Day: " << gameState.getTimeManager().getCurrentDay()
@@ -276,7 +282,14 @@ void Game::displayCurrentMap() const {
               << " (" << world.getCurrentRegionName() << ")"
               << " | Pos: (" << player.getX() << ", " << player.getY() << ")"
               << " | Level: " << player.getLevel()
-              << " | Money: " << player.getMoney() << '\n';
+              << " | Money: " << player.getMoney()
+              << " | Pollution: ";
+    auto* currentPollution = region.getSoilPollutionAt(player.getX(), player.getY());
+    if(currentPollution != nullptr)
+        std::cout << currentPollution->getPollution() << std::endl;
+    else std::cout << 0 << std::endl;
+    currentPollution = nullptr;
+
 
     for (int y = 0; y < Region::Height; ++y) {
         for (int x = 0; x < Region::Width; ++x) {
@@ -295,7 +308,10 @@ void Game::displayCurrentMap() const {
                 std::cout << (crop->isHarvestable() ? '*' : '+');
                 continue;
             }
-
+            if(!region.isSoilCleanAt(x, y)) {
+                std::cout << 'x';
+                continue;
+            }
             std::cout << displayTile(region.getTile(x, y));
         }
         std::cout << '\n';
@@ -318,6 +334,11 @@ void Game::showFarmStatus() const {
     std::cout << "Level: " << player.getLevel() << '\n';
     std::cout << "Exp: " << player.getExp() << '\n';
     std::cout << "Money: " << player.getMoney() << '\n';
+    std::cout << "Soil Pollution: "
+              << region.getSoilPollutionValueAt(player.getX(), player.getY())
+              << " / "
+              << region.getSoilPollutionStageAt(player.getX(), player.getY())
+              << '\n';
     std::cout << "Crops: " << region.getCrops().size() << '\n';
 
     if (region.getCrops().empty()) {

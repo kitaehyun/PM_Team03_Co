@@ -8,14 +8,17 @@
 
 namespace {
 constexpr int PurifyCost = 25;
+constexpr int PurifyAmount = 35;
 }
 
 Region::Region() : name("Unnamed_Region"), tiles(createDefaultTiles()) {
     applyNamedTiles();
+    initSoilPollutionFromTiles();
 }
 
 Region::Region(const std::string& name) : name(name), tiles(createDefaultTiles()) {
     applyNamedTiles();
+    initSoilPollutionFromTiles();
 }
 
 Region::~Region() {
@@ -36,6 +39,8 @@ Region& Region::operator=(const Region& other) {
 }
 
 void Region::update() {
+    spManager.SoilPollutionUpdate();
+
     for (auto& pair : crops) {
         if (pair.second != nullptr) {
             pair.second->update();
@@ -83,7 +88,10 @@ bool Region::canMoveTo(int x, int y) const {
 }
 
 bool Region::canPlantAt(int x, int y) const {
-    return isInside(x, y) && getTile(x, y) == 'F' && !hasCropAt(x, y);
+    return isInside(x, y)
+        && getTile(x, y) == 'F'
+        && !hasCropAt(x, y)
+        && isSoilCleanAt(x, y);
 }
 
 Crop* Region::getCropAt(int x, int y) {
@@ -156,7 +164,12 @@ bool Region::harvestCropAt(int x, int y, Player& player) {
 }
 
 bool Region::purifyTile(Player& player, int x, int y) {
-    if (!isInside(x, y) || getTile(x, y) != 'P') {
+    if (!isInside(x, y)) {
+        return false;
+    }
+
+    SoilPollution* sp = getSoilPollutionAt(x, y);
+    if (sp == nullptr || sp->getPollution().isClean()) {
         return false;
     }
 
@@ -164,7 +177,7 @@ bool Region::purifyTile(Player& player, int x, int y) {
         return false;
     }
 
-    setTile(x, y, 'C');
+    sp->purify(PurifyAmount);
     player.gainExp(3);
     return true;
 }
@@ -173,6 +186,8 @@ bool Region::tillTile(Player& player, int x, int y) {
     if (!isInside(x, y) || getTile(x, y) != 'C' || hasCropAt(x, y)) {
         return false;
     }
+
+    if (!isSoilCleanAt(x, y)) return false;
 
     setTile(x, y, 'F');
     player.gainExp(2);
@@ -362,6 +377,7 @@ void Region::clearCrops() {
 void Region::copyFrom(const Region& other) {
     name = other.name;
     tiles = other.tiles;
+    spManager = other.spManager;
     crops.clear();
 
     for (const auto& pair : other.crops) {
@@ -369,4 +385,43 @@ void Region::copyFrom(const Region& other) {
             crops[pair.first] = new Crop(*pair.second);
         }
     }
+}
+
+
+// 이렇게 하면 모든 타일을 오염으로 만들겠다는 거잖냐;;
+void Region::initSoilPollutionFromTiles() {
+    for (int y = 0; y < Height; ++y) {
+        for (int x = 0; x < Width; ++x) {
+            if (getTile(x, y) == 'P') {
+                spManager.createNewSoilPollution(x, y, 1, 1, 100);
+                setTile(x, y, 'C');
+            }
+        }
+    }
+}
+
+SoilPollution* Region::getSoilPollutionAt(int x, int y) {
+    return spManager.findByPosition(x, y);
+}
+
+
+const SoilPollution* Region::getSoilPollutionAt(int x, int y) const {
+    return spManager.findByPosition(x, y);
+}
+
+
+bool Region::isSoilCleanAt(int x, int y) const {
+    const SoilPollution* sp = getSoilPollutionAt(x, y);
+    return sp == nullptr || sp->getPollution().isClean();
+}
+
+Pollution Region::getSoilPollutionValueAt(int x, int y) const {
+    const SoilPollution* sp = getSoilPollutionAt(x, y);
+    return sp == nullptr ? 0 : sp->getPollution().getPollutionValue();
+}
+
+
+std::string Region::getSoilPollutionStageAt(int x, int y) const {
+    const SoilPollution* sp = getSoilPollutionAt(x, y);
+    return sp == nullptr ? "Clean" : sp->getPollution().stageName();
 }

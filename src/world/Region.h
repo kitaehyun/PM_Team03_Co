@@ -1,6 +1,7 @@
 #pragma once
 
 #include "entity/Crop.h"
+#include "Pollution/SoilPollution/SoilPollutionManager.hpp"
 
 #include <iosfwd>
 #include <map>
@@ -47,6 +48,14 @@ public:
     void save(std::ostream& out) const;
     void load(std::istream& in);
 
+    // Add Pollution-things
+    bool isSoilCleanAt(int x, int y) const;
+    Pollution getSoilPollutionValueAt(int x, int y) const;
+    std::string getSoilPollutionStageAt(int x, int y) const;
+
+    SoilPollution * getSoilPollutionAt(int x, int y);
+    const SoilPollution* getSoilPollutionAt(int x, int y) const;
+
 private:
     static std::vector<std::string> createDefaultTiles();
 
@@ -58,4 +67,8 @@ private:
     std::string name;
     std::vector<std::string> tiles;
     std::map<std::string, Crop*> crops;
+
+    // Add Pollution-things
+    void initSoilPollutionFromTiles();
+    SoilPollutionManager spManager;
 };
