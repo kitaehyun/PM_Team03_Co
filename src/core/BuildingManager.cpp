@@ -1,4 +1,4 @@
-#include "building/BuildingManager.h" 
+#include "entity/BuildingManager.h" 
 #include <istream> 
 #include <ostream>
 

@@ -4,7 +4,7 @@
 #include "market/Marketplace.h"
 #include "player/Player.h"
 #include "world/World.h"
-#include "building/BuildingManager.h"
+#include "entity/BuildingManager.h"
 
 #include <iosfwd>
 

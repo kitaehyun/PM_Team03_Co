@@ -58,13 +58,47 @@ void Game::printMenu() const {
     std::cout << "w/a/s/d - move | p - purify | t - till | g - plant potato\n";
     std::cout << "r - water crop | h - harvest crop | e or 3 - next day | v - sell potatoes\n";
     std::cout << "i - inventory | m or 9 - map/status | 7 - save | 8 - load | q or 0 - quit\n";
+
+    
+
 }
 
 void Game::processCommand(char command) {
     Player& player = gameState.getPlayer();
     Region& region = gameState.getWorld().getCurrentRegion();
 
+    // 건물을 관리하는 매니저를 gameState에서 불러옵니다.
+    auto& bm = gameState.getBuildingManager();
+
     switch (command) {
+
+    // --- [건축 시스템 임시 테스트용 코드 시작] ---
+    case '1':
+        bm.getResidence().upgrade();
+        std::cout << "\n[Residence Upgraded!] Current Level: " << bm.getResidence().getLevel() << std::endl;
+        std::cout << "   -> Exp Multiplier: " << bm.getResidence().getExpMultiplier() << "x\n" << std::endl;
+        break;
+
+    case '2':
+        bm.getStorage().upgrade();
+        std::cout << "\n[Storage Upgraded!] Current Level: " << bm.getStorage().getLevel() << std::endl;
+        std::cout << "   -> Max Storage Slots: " << bm.getStorage().getMaxSlots() << "\n" << std::endl;
+        break;
+
+    case '4':
+        bm.getBarn().upgrade();
+        std::cout << "\n[Barn Upgraded!] Current Level: " << bm.getBarn().getLevel() << std::endl;
+        std::cout << "   -> Next Upgrade Cost: " << bm.getBarn().getUpgradeCost() << " Gold\n" << std::endl;
+        break;
+
+    case '5':
+        bm.getFarm().upgrade();
+        std::cout << "\n[Farm Upgraded!] Current Level: " << bm.getFarm().getLevel() << std::endl;
+        std::cout << "   -> (Test) Base 10 Harvest Yield: " << bm.getFarm().getHarvestYield(10) << "\n" << std::endl;
+        break;
+    // --- [건축 시스템 임시 테스트용 코드 끝] ---
+
+
     case 'w':
         movePlayer(0, -1);
         break;

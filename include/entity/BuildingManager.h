@@ -1,0 +1,230 @@
+#pragma once 
+#include <iostream>
+#include "entity/Entity.h" // 맵 배치 및 상호작용을 위해 Entity 인터페이스(부모)를 가져옵니다.
+
+// 상호작용(interact) 함수에서 플레이어 정보를 사용하기 위한 '전방 선언'입니다.
+// Player.h 전체를 가져오지 않아도 "Player라는 클래스가 있다"고 컴파일러에게 미리 알려줍니다.
+class Player;
+
+// 건물들이 레벨업할 때 필요한 '비용(cost)'과 '보상 경험치(rewardExp)'를 묶어놓은 구조체입니다.
+struct UpgradeInfo {
+    int cost;
+    int rewardExp;
+};
+
+// ==========================================
+// 1. 거주지 클래스 (Residence)
+// - 역할: 플레이어가 잠을 자거나, 경험치 획득량 증가 버프를 제공합니다.
+// ==========================================
+class Residence : public Entity {
+private:
+    int level = 1; // 게임 시작 시 기본 레벨은 항상 1입니다.
+    
+    // 업그레이드 데이터 표 (인덱스 = 목표 레벨)
+    // [0]과 [1]은 사용하지 않음 (1레벨은 기본이므로 비용 0)
+    // [2]: 2레벨로 갈 때 400 골드 필요, 10 경험치 보상
+    // [3]: 3레벨로 갈 때 1200 골드 필요, 20 경험치 보상
+    UpgradeInfo table[4] = { {0,0}, {0,0}, {400, 10}, {1200, 20} };
+
+public:
+    // 고유 ID 201번과 "Residence"라는 이름으로 부모(Entity)를 초기화합니다.
+    Residence() : Entity(201, "Residence") {}
+
+    // 시간(턴)이 지날 때 호출되는 함수 (거주지는 턴마다 특별히 할 일이 없어 비워둡니다)
+    void update() override {}
+
+    // 플레이어가 거주지 앞에서 상호작용 키를 눌렀을 때 실행됩니다.
+    void interact(Player& player) override {
+        std::cout << "\n[Residence] You arrived at your house. (Current Level: " << level << ")" << std::endl;
+    }
+
+    // 세이브 파일에 현재 건물의 레벨을 숫자로 기록합니다.
+    void save(std::ostream& out) const override { 
+        out << level << "\n"; 
+    }
+
+    // 세이브 파일에서 숫자를 읽어와 현재 레벨을 복구합니다.
+    void load(std::istream& in) override { 
+        in >> level; 
+    }
+
+    // 현재 레벨을 바깥에서 확인할 때 사용합니다.
+    int getLevel() const { return level; }
+    
+    // 다음 레벨로 가기 위한 비용을 계산합니다. (3레벨 도달 시 업그레이드 불가 상태인 -1 반환)
+    int getUpgradeCost() const { return (level < 3) ? table[level + 1].cost : -1; }
+    
+    // 업그레이드 성공 시 유저에게 지급할 경험치를 반환합니다.
+    int getRewardExp() const { return (level < 3) ? table[level + 1].rewardExp : 0; }
+    
+    // 현재 레벨에 따른 경험치 보너스 배율 (1레벨: 1배, 2레벨: 1.1배, 3레벨: 1.2배)
+    float getExpMultiplier() const { return (level == 2) ? 1.1f : (level == 3) ? 1.2f : 1.0f; }
+    
+    // 외부(예: 치트키, 이벤트 등)에서 레벨을 강제로 설정할 때 사용합니다.
+    void setLevel(int lvl) { level = lvl; }
+    
+    // 업그레이드 실행 함수 (최대 3레벨까지만 1씩 증가시킵니다)
+    void upgrade() { if (level < 3) level++; }
+};
+
+// ==========================================
+// 2. 저장고 클래스 (Storage)
+// - 역할: 플레이어의 인벤토리(가방) 최대 칸 수를 늘려줍니다.
+// ==========================================
+class Storage : public Entity {
+private:
+    int level = 1;
+    UpgradeInfo table[4] = { {0,0}, {0,0}, {300, 5}, {800, 12} };
+    
+    // 레벨별 제공하는 인벤토리 최대 칸 수 (1레벨: 10칸, 2레벨: 20칸, 3레벨: 30칸)
+    int slots[4] = { 0, 10, 20, 30 }; 
+
+public:
+    // 고유 ID 202번, 이름 "Storage" 설정
+    Storage() : Entity(202, "Storage") {}
+
+    void update() override {}
+
+    void interact(Player& player) override {
+        std::cout << "\n[Storage] Opening inventory. (Max Slots: " << getMaxSlots() << ")" << std::endl;
+    }
+
+    void save(std::ostream& out) const override { 
+        out << level << "\n"; 
+    }
+
+    void load(std::istream& in) override { 
+        in >> level; 
+    }
+
+    int getLevel() const { return level; }
+    int getUpgradeCost() const { return (level < 3) ? table[level + 1].cost : -1; }
+    int getRewardExp() const { return (level < 3) ? table[level + 1].rewardExp : 0; }
+    
+    // 저장고의 핵심 기능: 현재 레벨에 맞는 최대 슬롯 개수를 반환합니다.
+    int getMaxSlots() const { return slots[level]; } 
+    
+    void setLevel(int lvl) { level = lvl; }
+    void upgrade() { if (level < 3) level++; }
+};
+
+// ==========================================
+// 3. 축사 클래스 (Barn)
+// - 역할: 가축을 기르고 생산물(우유, 달걀 등)을 얻는 공간입니다.
+// ==========================================
+class Barn : public Entity {
+private:
+    int level = 1;
+    UpgradeInfo table[4] = { {0,0}, {0,0}, {500, 8}, {1500, 18} };
+
+public:
+    // 고유 ID 203번, 이름 "Barn" 설정
+    Barn() : Entity(203, "Barn") {}
+
+    // 매 턴(하루)마다 가축들이 생산물을 만들어내는 자동화 로직이 들어갈 곳입니다.
+    void update() override {
+        // [TODO] 매일 가축 수에 비례하여 아이템 생산
+    }
+
+    void interact(Player& player) override {
+        std::cout << "\n[Barn] Opening animal care menu. (Current Level: " << level << ")" << std::endl;
+    }
+
+    void save(std::ostream& out) const override { 
+        out << level << "\n"; 
+    }
+
+    void load(std::istream& in) override { 
+        in >> level; 
+    }
+
+    int getLevel() const { return level; }
+    int getUpgradeCost() const { return (level < 3) ? table[level + 1].cost : -1; }
+    int getRewardExp() const { return (level < 3) ? table[level + 1].rewardExp : 0; }
+    void setLevel(int lvl) { level = lvl; }
+    void upgrade() { if (level < 3) level++; }
+};
+
+// ==========================================
+// 4. 농장 클래스 (Farm)
+// - 역할: 작물 경작 타일 수를 관리하고, 수확량을 뻥튀기해 줍니다.
+// ==========================================
+class Farm : public Entity {
+private:
+    int level = 1;
+    UpgradeInfo table[4] = { {0,0}, {0,0}, {600, 15}, {2000, 20} };
+
+public:
+    // 고유 ID 204번, 이름 "Farm" 설정
+    Farm() : Entity(204, "Farm") {}
+
+    void update() override {}
+
+    void interact(Player& player) override {
+        std::cout << "\n[Farm] Farm Management. (Current Level: " << level << ")" << std::endl;
+    }
+
+    void save(std::ostream& out) const override { 
+        out << level << "\n"; 
+    }
+
+    void load(std::istream& in) override { 
+        in >> level; 
+    }
+
+    int getLevel() const { return level; }
+    int getUpgradeCost() const { return (level < 3) ? table[level + 1].cost : -1; }
+    int getRewardExp() const { return (level < 3) ? table[level + 1].rewardExp : 0; }
+    
+    // 농장의 핵심 기능: 기본 수확량(base)을 넣으면 3레벨일 때 2배로 계산해서 돌려줍니다.
+    int getHarvestYield(int base) const { return (level == 3) ? base * 2 : base; }
+    
+    void setLevel(int lvl) { level = lvl; }
+    void upgrade() { if (level < 3) level++; }
+};
+
+// ==========================================
+// 5. 빌딩 매니저 (BuildingManager)
+// - 역할: 위 4개의 건물을 그룹으로 묶어서 시스템적으로 통제하는 사령탑입니다.
+// - 주의: 이 매니저 자체는 맵에 배치되는 실체가 아니므로 Entity를 상속받지 않습니다.
+// ==========================================
+class BuildingManager {
+private:
+    // 4개의 건축물 객체를 멤버 변수로 소유합니다.
+    Residence residence;
+    Storage storage;
+    Barn barn;
+    Farm farm;
+
+public:
+    // 컴파일러가 기본 생성자를 알아서 만들도록 지정 (초기화할 특별한 내용이 없음)
+    BuildingManager() = default; 
+
+    // 외부에서 특정 건물의 데이터를 수정할 수 있도록 원본(참조형 &)을 반환합니다.
+    Residence& getResidence() { return residence; }
+    Storage& getStorage() { return storage; }
+    Barn& getBarn() { return barn; }
+    Farm& getFarm() { return farm; }
+
+    // (const 버전) 데이터를 수정하지 않고 "읽기만" 할 때 안전하게 원본을 반환합니다.
+    const Residence& getResidence() const { return residence; }
+    const Storage& getStorage() const { return storage; }
+    const Barn& getBarn() const { return barn; }
+    const Farm& getFarm() const { return farm; }
+
+    // 전체 게임 저장 시 호출되며, 4개의 건물들에게 각각 자신의 데이터를 저장하라고 명령합니다.
+    void save(std::ostream& out) const {
+        residence.save(out);
+        storage.save(out);
+        barn.save(out);
+        farm.save(out);
+    }
+    
+    // 게임 불러오기 시 호출되며, 저장된 순서대로 4개 건물의 데이터를 복구합니다.
+    void load(std::istream& in) {
+        residence.load(in);
+        storage.load(in);
+        barn.load(in);
+        farm.load(in);
+    }
+};
