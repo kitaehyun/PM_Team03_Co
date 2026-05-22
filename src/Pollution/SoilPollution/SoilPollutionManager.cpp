@@ -4,8 +4,8 @@
 SoilPollutionManager::SoilPollutionManager(): nextZoneID(0) {
 }
 
-void SoilPollutionManager::SoilPollutionUpdate() {
-    for(auto& sp : SoilPollutionSet) {
+void SoilPollutionManager::dailyUpdate() {
+    for(auto& sp : soilPollutionSet) {
         sp.dailyUpdate();
     }
 }
@@ -14,7 +14,7 @@ double SoilPollutionManager::meanSoilPollutionValue() const {
     double totalSum(0.0);
     int totalCount(0);
 
-    for(auto& sp : SoilPollutionSet) {
+    for(auto& sp : soilPollutionSet) {
         totalSum += sp.getPollution().getPollutionValue();
         ++totalCount;
     }
@@ -23,15 +23,7 @@ double SoilPollutionManager::meanSoilPollutionValue() const {
 }
 
 SoilPollution* SoilPollutionManager::findByPosition(int x, int y) {
-    for(auto& sp : SoilPollutionSet) {
-        if(sp.isContain(x, y)) return &sp;
-    }
-
-    return nullptr;
-}
-
-const SoilPollution* SoilPollutionManager::findByPosition(int x, int y) const {
-    for(auto& sp : SoilPollutionSet) {
+    for(auto& sp : soilPollutionSet) {
         if(sp.isContain(x, y)) return &sp;
     }
 
@@ -39,15 +31,7 @@ const SoilPollution* SoilPollutionManager::findByPosition(int x, int y) const {
 }
 
 SoilPollution* SoilPollutionManager::findByID(int id) {
-    for(auto& sp : SoilPollutionSet) {
-        if(sp.zoneID == id) return &sp;
-    }
-
-    return nullptr;
-}
-
-const SoilPollution* SoilPollutionManager::findByID(int id) const {
-    for(auto& sp : SoilPollutionSet) {
+    for(auto& sp : soilPollutionSet) {
         if(sp.zoneID == id) return &sp;
     }
 
@@ -55,7 +39,7 @@ const SoilPollution* SoilPollutionManager::findByID(int id) const {
 }
 
 bool SoilPollutionManager::isOverlap(const SoilPollution& _sp) const {
-    for(const auto& sp : SoilPollutionSet) {
+    for(const auto& sp : soilPollutionSet) {
         if(sp.zone.intersects(_sp.zone)) return true;
     }
     return false;
@@ -69,6 +53,13 @@ int SoilPollutionManager::createNewSoilPollution(int x, int y, int _width, int _
         return -1;
     }
     newSp.zoneID = nextZoneID++;
-    SoilPollutionSet.push_back(newSp);
+    soilPollutionSet.push_back(newSp);
     return newSp.zoneID;
+}
+
+
+void SoilPollutionManager::setPollutionRate(int value) {
+    for(auto& sp : soilPollutionSet) {
+        sp.setPollutionRate(value);
+    }
 }

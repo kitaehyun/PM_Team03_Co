@@ -1,8 +1,8 @@
 #include "Pollution.hpp"
 
 Pollution::Pollution(): pollution_value(0) {}
-Pollution::Pollution(int _pollution_value) {
-    setPollutionValue(_pollution_value);
+Pollution::Pollution(int _pollution_value): pollution_value(_pollution_value) {
+    if(pollution_value < 0) pollution_value *= (-1);
 }
 
 PollutionStage Pollution::stage() const{
@@ -27,16 +27,8 @@ std::string Pollution::stageName() const {
             return "Insane";
         case Torment:
             return "Torment";
-        default:
-            std::cout << "It should not reach here.\n";
-            return "Lunatic";
     }
-}
-
-void Pollution::setPollutionValue(int new_pollution_value) {
-    if(new_pollution_value >= PollutionStage::Max_PollutionValue) 
-        new_pollution_value = PollutionStage::Max_PollutionValue;
-    pollution_value = new_pollution_value;
+    return "sometingWrong";
 }
 
 const Pollution operator+(const Pollution& p1, const Pollution& p2) {
@@ -57,9 +49,4 @@ Pollution& Pollution::operator+=(const Pollution p) {
 Pollution& Pollution::operator-=(const Pollution p) {
     *this = *this - p;
     return *this;
-}
-
-std::ostream& operator<<(std::ostream& os, const Pollution& sp) {
-    os << sp.pollution_value;
-    return os;
 }

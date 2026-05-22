@@ -21,7 +21,7 @@ public:
     PollutionStage stage() const;
     void decrease(int delta) {*this -= delta;}
     void increase(int delta) {*this += delta;}
-    void setPollutionValue(int new_pollution_value);
+    void setPollutionValue(int new_pollution_value) {pollution_value = new_pollution_value;}
     int getPollutionValue() const {return pollution_value;}
     bool isClean() const {return (stage() == PollutionStage::Clean) ? true:false;}
     std::string stageName() const;
@@ -30,7 +30,10 @@ public:
     Pollution& operator+=(const Pollution p);
     friend const Pollution operator-(const Pollution& p1, const Pollution& p2);
     Pollution& operator-=(const Pollution p);
-    friend std::ostream& operator<<(std::ostream& os, const Pollution& sp);
+    
+    operator int() const {
+        return pollution_value;
+    }
 
 private:
     int pollution_value;
