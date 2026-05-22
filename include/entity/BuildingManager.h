@@ -1,6 +1,9 @@
 #pragma once 
 #include <iostream>
 #include "entity/Entity.h" // 맵 배치 및 상호작용을 위해 Entity 인터페이스(부모)를 가져옵니다.
+#include "item/Inventory.h"
+#include "item/Item.h"
+#include "player/Player.h"
 
 // 상호작용(interact) 함수에서 플레이어 정보를 사용하기 위한 '전방 선언'입니다.
 // Player.h 전체를 가져오지 않아도 "Player라는 클래스가 있다"고 컴파일러에게 미리 알려줍니다.
@@ -77,7 +80,8 @@ private:
     UpgradeInfo table[4] = { {0,0}, {0,0}, {300, 5}, {800, 12} };
     
     // 레벨별 제공하는 인벤토리 최대 칸 수 (1레벨: 10칸, 2레벨: 20칸, 3레벨: 30칸)
-    int slots[4] = { 0, 10, 20, 30 }; 
+    int slots[4] = { 0, 10, 20, 30 };
+    Inventory<Item> warehouse;
 
 public:
     // 고유 ID 202번, 이름 "Storage" 설정
@@ -86,15 +90,98 @@ public:
     void update() override {}
 
     void interact(Player& player) override {
-        std::cout << "\n[Storage] Opening inventory. (Max Slots: " << getMaxSlots() << ")" << std::endl;
+
+        while (true) {
+
+            std::cout << "\n====== STORAGE ======\n";
+            std::cout << "Used Slots: "
+                    << warehouse.getUsedSlots()
+                    << "/"
+                    << getMaxSlots()
+                      << "\n";
+
+            std::cout << "1. Deposit Item\n";
+            std::cout << "2. Withdraw Item\n";
+            std::cout << "3. View Stored Items\n";
+            std::cout << "0. Exit\n";
+            std::cout << "> ";
+
+            int choice;
+            if (!(std::cin >> choice)) {
+
+                std::cin.clear();
+
+                std::cin.ignore(10000, '\n');
+
+                std::cout << "Invalid input.\n";
+
+                continue;
+            }
+
+            if (choice == 0) {
+                break;
+            }
+
+            if (choice == 1) {
+
+                std::string itemName;
+                int quantity;
+
+                std::cout << "Item Name: ";
+                std::cin >> itemName;
+
+                std::cout << "Quantity: ";
+                int quantity;
+
+                if (!(std::cin >> quantity)) {
+                    std::cin.clear();
+                    std::cin.ignore(10000, '\n');
+                    std::cout << "Invalid quantity.\n";
+                    continue;
+                }
+
+                if (deposit(player, itemName, quantity)) {
+                    std::cout << "Deposit success.\n";
+                }
+                else {
+                    std::cout << "Deposit failed.\n";
+                }
+            }
+
+            else if (choice == 2) {
+
+                std::string itemName;
+                int quantity;
+
+                std::cout << "Item Name: ";
+                std::cin >> itemName;
+
+                std::cout << "Quantity: ";
+                std::cin >> quantity;
+
+                if (withdraw(player, itemName, quantity)) {
+                    std::cout << "Withdraw success.\n";
+                }
+                else {
+                    std::cout << "Withdraw failed.\n";
+                }
+            }   
+
+            else if (choice == 3) {
+
+                warehouse.print();
+            }
+        }
     }
 
-    void save(std::ostream& out) const override { 
-        out << level << "\n"; 
+    void save(std::ostream& out) const override {
+        out << level << '\n';
+        warehouse.save(out);
     }
 
-    void load(std::istream& in) override { 
-        in >> level; 
+    void load(std::istream& in) override {
+        in >> level;
+        warehouse.load(in);
     }
 
     int getLevel() const { return level; }
@@ -104,8 +191,85 @@ public:
     // 저장고의 핵심 기능: 현재 레벨에 맞는 최대 슬롯 개수를 반환합니다.
     int getMaxSlots() const { return slots[level]; } 
     
+
+
     void setLevel(int lvl) { level = lvl; }
     void upgrade() { if (level < 3) level++; }
+
+    bool deposit(Player& player,
+             const std::string& itemName,
+             int quantity)
+    {
+        if (quantity <= 0)
+            return false;
+
+        auto& inv = player.getInventory();
+
+        if (!inv.hasItem(itemName, quantity))
+            return false;
+
+        Item* src = inv.findItem(itemName);
+
+        if (src == nullptr)
+            return false;
+
+    // 새로운 종류 아이템이면 슬롯 체크
+        if (warehouse.findItem(itemName) == nullptr &&
+            warehouse.getUsedSlots() >= getMaxSlots())
+        {
+            return false;
+        }
+
+        Item moved = *src;
+
+        moved.setQuantity(quantity);
+
+        if (!inv.removeItem(itemName, quantity))
+            return false;
+
+        warehouse.addItem(moved);
+
+        return true;
+    }
+
+    bool withdraw(Player& player,
+              const std::string& itemName,
+              int quantity)
+    {
+        if (quantity <= 0)
+            return false;
+
+        if (!warehouse.hasItem(itemName, quantity))
+            return false;
+
+        Item* src = warehouse.findItem(itemName);
+
+        if (src == nullptr)
+            return false;
+
+        Item moved = *src;
+
+        moved.setQuantity(quantity);
+
+        if (!warehouse.removeItem(itemName, quantity))
+            return false;
+
+        player.getInventory().addItem(moved);
+
+        return true;
+    }
+
+    bool canStoreNewItem(const std::string& itemName) const {
+        if (warehouse.findItem(itemName) != nullptr) {
+            return true;
+        }
+        return warehouse.getUsedSlots() < static_cast<std::size_t>(getMaxSlots());
+    }
+
+    void printStoredItems() const {
+        warehouse.print();
+    }
+
 };
 
 // ==========================================
@@ -212,19 +376,6 @@ public:
     const Barn& getBarn() const { return barn; }
     const Farm& getFarm() const { return farm; }
 
-    // 전체 게임 저장 시 호출되며, 4개의 건물들에게 각각 자신의 데이터를 저장하라고 명령합니다.
-    void save(std::ostream& out) const {
-        residence.save(out);
-        storage.save(out);
-        barn.save(out);
-        farm.save(out);
-    }
-    
-    // 게임 불러오기 시 호출되며, 저장된 순서대로 4개 건물의 데이터를 복구합니다.
-    void load(std::istream& in) {
-        residence.load(in);
-        storage.load(in);
-        barn.load(in);
-        farm.load(in);
-    }
+    void save(std::ostream& out) const;
+    void load(std::istream& in);
 };

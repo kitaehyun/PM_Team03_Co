@@ -11,8 +11,8 @@ class Player;
 
 class Region {
 public:
-    static constexpr int Width = 16;
-    static constexpr int Height = 12;
+    static constexpr int Width = 17;
+    static constexpr int Height = 13;
 
     Region();
     Region(const std::string& name);
@@ -51,6 +51,7 @@ private:
     static std::vector<std::string> createDefaultTiles();
 
     std::string makePositionKey(int x, int y) const;
+    void applyNamedTiles();
     void clearCrops();
     void copyFrom(const Region& other);
 

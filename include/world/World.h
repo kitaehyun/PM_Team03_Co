@@ -8,16 +8,11 @@
 
 class Player;
 
-struct Portal {
-    int fromRegion;
-    int fromX;
-    int fromY;
-
-    int toRegion;
-    int toX;
-    int toY;
-
-    std::string message;
+enum class Direction {
+    North,
+    South,
+    West,
+    East
 };
 
 class World {
@@ -30,8 +25,9 @@ public:
     std::string getRegionName(int index) const;
     int getCurrentRegionIndex() const;
 
-    const Portal* findPortalAt(int x, int y) const;
-    void moveThroughPortal(const Portal& portal, Player& player);
+    int getAdjacentRegionIndex(Direction direction) const;
+    bool canMoveRegion(Direction direction) const;
+    bool moveRegion(Direction direction, Player& player);
 
     void update();
 
@@ -40,9 +36,7 @@ public:
 
 private:
     void initializeRegions();
-    void initializePortals();
 
     std::vector<Region> regions;
-    std::vector<Portal> portals;
     int currentRegionIndex;
 };

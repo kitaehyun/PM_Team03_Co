@@ -15,6 +15,8 @@ public:
 
     void print() const;
 
+    std::size_t getUsedSlots() const;
+
     void save(std::ostream& out) const;
     void load(std::istream& in);
 
@@ -24,18 +26,28 @@ private:
 
 template <typename T>
 void Inventory<T>::addItem(const T& item) {
-    auto found = items.find(item.getName());
+    const std::string key = item.getId().empty() ? item.getName() : item.getId();
+    auto found = items.find(key);
     if (found != items.end()) {
         found->second.addQuantity(item.getQuantity());
         return;
     }
 
-    items[item.getName()] = item;
+    items[key] = item;
 }
 
 template <typename T>
 bool Inventory<T>::removeItem(const std::string& name, int quantity) {
     auto found = items.find(name);
+    if (found == items.end()) {
+        for (auto it = items.begin(); it != items.end(); ++it) {
+            if (it->second.getId() == name || it->second.getName() == name) {
+                found = it;
+                break;
+            }
+        }
+    }
+
     if (found == items.end()) {
         return false;
     }
@@ -60,21 +72,33 @@ bool Inventory<T>::hasItem(const std::string& name, int quantity) const {
 template <typename T>
 T* Inventory<T>::findItem(const std::string& name) {
     auto found = items.find(name);
-    if (found == items.end()) {
-        return nullptr;
+    if (found != items.end()) {
+        return &found->second;
     }
 
-    return &found->second;
+    for (auto& pair : items) {
+        if (pair.second.getId() == name || pair.second.getName() == name) {
+            return &pair.second;
+        }
+    }
+
+    return nullptr;
 }
 
 template <typename T>
 const T* Inventory<T>::findItem(const std::string& name) const {
     auto found = items.find(name);
-    if (found == items.end()) {
-        return nullptr;
+    if (found != items.end()) {
+        return &found->second;
     }
 
-    return &found->second;
+    for (const auto& pair : items) {
+        if (pair.second.getId() == name || pair.second.getName() == name) {
+            return &pair.second;
+        }
+    }
+
+    return nullptr;
 }
 
 template <typename T>
@@ -86,10 +110,19 @@ void Inventory<T>::print() const {
 
     for (const auto& pair : items) {
         std::cout << "- " << pair.second.getName()
+                  << " [" << pair.second.getId() << "]"
                   << " x" << pair.second.getQuantity()
+                  << "/" << pair.second.getMaxStack()
                   << " (base price: " << pair.second.getBasePrice() << ")\n";
     }
 }
+
+template <typename T>
+std::size_t Inventory<T>::getUsedSlots() const {
+    return items.size();
+}
+
+
 
 template <typename T>
 void Inventory<T>::save(std::ostream& out) const {

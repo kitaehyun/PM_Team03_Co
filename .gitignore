@@ -25,5 +25,3 @@ Thumbs.db
 
 # Local scratch/export files
 all_code.txt
-build/
-.vs/

@@ -10,9 +10,13 @@ namespace {
 constexpr int PurifyCost = 25;
 }
 
-Region::Region() : name("Unnamed_Region"), tiles(createDefaultTiles()) {}
+Region::Region() : name("Unnamed_Region"), tiles(createDefaultTiles()) {
+    applyNamedTiles();
+}
 
-Region::Region(const std::string& name) : name(name), tiles(createDefaultTiles()) {}
+Region::Region(const std::string& name) : name(name), tiles(createDefaultTiles()) {
+    applyNamedTiles();
+}
 
 Region::~Region() {
     clearCrops();
@@ -191,8 +195,15 @@ void Region::save(std::ostream& out) const {
         out << row << '\n';
     }
 
+    std::size_t savedCropCount = 0;
+    for (const auto& pair : crops) {
+        if (pair.second != nullptr) {
+            ++savedCropCount;
+        }
+    }
+
     out << "[CROPS]\n";
-    out << crops.size() << '\n';
+    out << savedCropCount << '\n';
     for (const auto& pair : crops) {
         const Crop* crop = pair.second;
         if (crop == nullptr) {
@@ -216,6 +227,7 @@ void Region::load(std::istream& in) {
     in >> marker;
     if (marker != "[REGION]") {
         name = marker;
+        applyNamedTiles();
 
         std::size_t oldCropCount = 0;
         in >> oldCropCount;
@@ -260,6 +272,7 @@ void Region::load(std::istream& in) {
         loadedTiles.push_back(line);
     }
 
+    bool loadedValidTiles = false;
     if (width == Width && height == Height && loadedTiles.size() == Height) {
         bool validRows = true;
         for (const std::string& row : loadedTiles) {
@@ -271,7 +284,13 @@ void Region::load(std::istream& in) {
 
         if (validRows) {
             tiles = loadedTiles;
+            loadedValidTiles = true;
         }
+    }
+
+    if (!loadedValidTiles) {
+        tiles = createDefaultTiles();
+        applyNamedTiles();
     }
 
     in >> marker;
@@ -303,23 +322,34 @@ void Region::load(std::istream& in) {
 
 std::vector<std::string> Region::createDefaultTiles() {
     return {
-        "CCCCCCCCCCCCCCCC",
-        "CHCCCCCCCCCCCCCC",
-        "CCFFFFCCPPPPPPCC",
-        "CCFFFFCCPPWWPPCC",
-        "CCCCCCCCPPRRPPCC",
-        "CCCCCCFFPPPPPPCC",
-        "CCPPPPFFCCCCCCCC",
-        "CCPPPPCCCCCCCCCC",
-        "CCCCCCCCCCCCCCCC",
-        "CCRRCCCCCCCCWWCC",
-        "CCCCCCCCCCCCCCCC",
-        "CCCCCCCCCCCCCCCC",
+        "CCCCCCCCCCCCCCCCC",
+        "CCCCCCCCCCCCCCCCC",
+        "CCFFFFCCPPPPPPPCC",
+        "CCFFFFCCPPPWWPPCC",
+        "CCCCCCCCPPPRRPPCC",
+        "CCCCCCFFFPPPPPPCC",
+        "CCCCPPFFFCCCCCCCC",
+        "CCCCPPCCCCCCCCCCC",
+        "CCCCCCCCCCCCCCCCC",
+        "CCRRCCCCCCCCCWWCC",
+        "CCCCCCCCCCCCCCCCC",
+        "CCCCCCCCCCCCCCCCC",
+        "CCCCCCCCCCCCCCCCC",
     };
 }
 
 std::string Region::makePositionKey(int x, int y) const {
     return std::to_string(x) + "," + std::to_string(y);
+}
+
+void Region::applyNamedTiles() {
+    if (name != "Starting_Farm") {
+        return;
+    }
+
+    setTile(8, 6, 'H');
+    setTile(6, 6, 'S');
+    setTile(10, 6, 'M');
 }
 
 void Region::clearCrops() {

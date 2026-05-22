@@ -12,6 +12,30 @@ constexpr const char* SaveFilePath = "saves/save.txt";
 constexpr int PotatoGrowthTime = 3;
 constexpr int PotatoBasePrice = 20;
 
+bool getPortalDirection(int x, int y, Direction& direction) {
+    if (x == 8 && y == 0) {
+        direction = Direction::North;
+        return true;
+    }
+
+    if (x == 0 && y == 6) {
+        direction = Direction::West;
+        return true;
+    }
+
+    if (x == 8 && y == 12) {
+        direction = Direction::South;
+        return true;
+    }
+
+    if (x == 16 && y == 6) {
+        direction = Direction::East;
+        return true;
+    }
+
+    return false;
+}
+
 char displayTile(char tile) {
     switch (tile) {
     case 'C':
@@ -26,6 +50,10 @@ char displayTile(char tile) {
         return '#';
     case 'H':
         return 'H';
+    case 'S':
+        return 'S';
+    case 'M':
+        return 'M';
     default:
         return tile;
     }
@@ -58,9 +86,6 @@ void Game::printMenu() const {
     std::cout << "w/a/s/d - move | p - purify | t - till | g - plant potato\n";
     std::cout << "r - water crop | h - harvest crop | e or 3 - next day | v - sell potatoes\n";
     std::cout << "i - inventory | m or 9 - map/status | 7 - save | 8 - load | q or 0 - quit\n";
-
-    
-
 }
 
 void Game::processCommand(char command) {
@@ -80,9 +105,7 @@ void Game::processCommand(char command) {
         break;
 
     case '2':
-        bm.getStorage().upgrade();
-        std::cout << "\n[Storage Upgraded!] Current Level: " << bm.getStorage().getLevel() << std::endl;
-        std::cout << "   -> Max Storage Slots: " << bm.getStorage().getMaxSlots() << "\n" << std::endl;
+        bm.getStorage().interact(player); // 실제
         break;
 
     case '4':
@@ -157,7 +180,6 @@ void Game::processCommand(char command) {
         break;
 
     case 'e':
-
     case '3':
         gameState.getTimeManager().nextDay();
         gameState.update();
@@ -165,16 +187,16 @@ void Game::processCommand(char command) {
         break;
 
     case 'v': {
-        const Item* potatoes = player.getInventory().findItem("Potato");
+        const Item* potatoes = player.getInventory().findItem("potato");
         if (potatoes == nullptr || potatoes->getQuantity() == 0) {
             std::cout << "No potatoes to sell.\n";
             break;
         }
 
         const int quantity = potatoes->getQuantity();
-        if (gameState.getMarketplace().sell(player, "Potato", quantity)) {
+        if (gameState.getMarketplace().sell(player, "potato", quantity)) {
             std::cout << "Sold " << quantity << " potato(es) for "
-                      << quantity * gameState.getMarketplace().getPrice("Potato") << ".\n";
+                      << quantity * gameState.getMarketplace().getPrice("potato") << ".\n";
         } else {
             std::cout << "Could not sell potatoes.\n";
         }
@@ -237,18 +259,23 @@ void Game::movePlayer(int dx, int dy) {
 
     player.move(dx, dy);
     std::cout << "Moved to (" << player.getX() << ", " << player.getY() << ").\n";
-    checkPortal();
+
+    Direction direction = Direction::North;
+    if (getPortalDirection(player.getX(), player.getY(), direction)) {
+        checkPortal(direction);
+    }
 }
 
-void Game::checkPortal() {
+void Game::checkPortal(Direction direction) {
     Player& player = gameState.getPlayer();
     World& world = gameState.getWorld();
-    const Portal* portal = world.findPortalAt(player.getX(), player.getY());
-    if (portal == nullptr) {
+    const int targetRegionIndex = world.getAdjacentRegionIndex(direction);
+    if (targetRegionIndex < 0 || !world.canMoveRegion(direction)) {
+        std::cout << "There is no region in that direction.\n";
         return;
     }
 
-    std::cout << "Move to " << world.getRegionName(portal->toRegion) << "? (y/n): ";
+    std::cout << "Move to " << world.getRegionName(targetRegionIndex) << "? (y/n): ";
     char confirm = '\0';
     if (!(std::cin >> confirm)) {
         std::cin.clear();
@@ -259,7 +286,7 @@ void Game::checkPortal() {
 
     confirm = static_cast<char>(std::tolower(static_cast<unsigned char>(confirm)));
     if (confirm == 'y') {
-        world.moveThroughPortal(*portal, player);
+        world.moveRegion(direction, player);
         std::cout << "Moved to " << world.getCurrentRegionName()
                   << " at (" << player.getX() << ", " << player.getY() << ").\n";
     } else {
@@ -272,11 +299,9 @@ void Game::displayCurrentMap() const {
     const World& world = gameState.getWorld();
     const Region& region = world.getCurrentRegion();
 
-
     std::cout << "=== Apocalypse Farm Rebirth ===\n";
-    std::cout << "[Debug] Residence: " << gameState.getBuildingManager().getResidence().getLevel() << " | Farm: " << gameState.getBuildingManager().getFarm().getLevel() << "\n";
     std::cout << "Day: " << gameState.getTimeManager().getCurrentDay()
-              << " | Map: " << (world.getCurrentRegionIndex() + 1)
+              << " | Region: " << world.getCurrentRegionIndex()
               << " (" << world.getCurrentRegionName() << ")"
               << " | Pos: (" << player.getX() << ", " << player.getY() << ")"
               << " | Level: " << player.getLevel()
@@ -291,6 +316,11 @@ void Game::displayCurrentMap() const {
 
             const Crop* crop = region.getCropAt(x, y);
             if (crop != nullptr) {
+                if (crop->isWatered() && !crop->isHarvestable()) {
+                    std::cout << 'o';
+                    continue;
+                }
+
                 std::cout << (crop->isHarvestable() ? '*' : '+');
                 continue;
             }
@@ -300,7 +330,7 @@ void Game::displayCurrentMap() const {
         std::cout << '\n';
     }
 
-    std::cout << "Legend: @ player, . clean, = farm, x polluted, ~ water, # ruin, + crop, * ready\n";
+    std::cout << "Legend: @ player, . clean, = farm, x polluted, ~ water, # ruin, H home, S shop, M market, + crop, o watered crop, * ready\n";
 }
 
 void Game::showFarmStatus() const {
@@ -311,7 +341,7 @@ void Game::showFarmStatus() const {
     displayCurrentMap();
     std::cout << "Farm Status\n";
     std::cout << "Day: " << gameState.getTimeManager().getCurrentDay() << '\n';
-    std::cout << "Map: " << (world.getCurrentRegionIndex() + 1)
+    std::cout << "Region: " << world.getCurrentRegionIndex()
               << " (" << world.getCurrentRegionName() << ")\n";
     std::cout << "Position: (" << player.getX() << ", " << player.getY() << ")\n";
     std::cout << "Level: " << player.getLevel() << '\n';

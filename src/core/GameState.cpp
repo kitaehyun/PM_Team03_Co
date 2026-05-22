@@ -74,7 +74,7 @@ void GameState::load(std::istream& in) {
     if (section == "[WORLD]") {
         world.load(in);
         if (in && !world.getCurrentRegion().canMoveTo(player.getX(), player.getY())) {
-            player.setPosition(6, 5);
+            player.setPosition(8, 6);
         }
     }
 
