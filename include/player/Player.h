@@ -18,6 +18,8 @@ public:
     int getMoney() const;
     int getX() const;
     int getY() const;
+    int requiredExpForNextLevel() const;
+    bool isMaxLevel() const;
 
     void setPosition(int x, int y);
     void move(int dx, int dy);

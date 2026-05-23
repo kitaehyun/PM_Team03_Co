@@ -8,6 +8,8 @@
 #include <string>
 
 namespace {
+constexpr int DefaultCropHarvestExp = 2;
+
 std::string getCropProductId(const std::string& cropName) {
     if (cropName == "Potato") {
         return "potato";
@@ -41,7 +43,7 @@ void Crop::update() {
 void Crop::interact(Player& player) {
     if (isHarvestable()) {
         player.getInventory().addItem(harvest());
-        player.gainExp(5);
+        player.gainExp(DefaultCropHarvestExp);
     }
 }
 

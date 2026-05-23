@@ -9,6 +9,9 @@
 
 namespace {
 constexpr int PurifyCost = 25;
+constexpr int PotatoHarvestExp = 2;
+constexpr int PurifyExp = 10;
+constexpr int TillExp = 2;
 
 std::string getCropProductId(const std::string& cropName) {
     if (cropName == "Potato") {
@@ -174,7 +177,7 @@ bool Region::harvestCropAt(int x, int y, Player& player) {
     crop->harvest();
     if (harvestedItem.getQuantity() > 0) {
         player.getInventory().addItem(harvestedItem);
-        player.gainExp(5);
+        player.gainExp(PotatoHarvestExp);
     }
 
     delete crop;
@@ -192,7 +195,7 @@ bool Region::purifyTile(Player& player, int x, int y) {
     }
 
     setTile(x, y, 'C');
-    player.gainExp(3);
+    player.gainExp(PurifyExp);
     return true;
 }
 
@@ -202,7 +205,7 @@ bool Region::tillTile(Player& player, int x, int y) {
     }
 
     setTile(x, y, 'F');
-    player.gainExp(2);
+    player.gainExp(TillExp);
     return true;
 }
 

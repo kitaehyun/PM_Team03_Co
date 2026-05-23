@@ -275,6 +275,13 @@ void Game::displayCurrentMap() const {
               << " (" << world.getCurrentRegionName() << ")"
               << " | Pos: (" << player.getX() << ", " << player.getY() << ")"
               << " | Level: " << player.getLevel()
+              << " | Exp: " << player.getExp()
+              << "/" << player.requiredExpForNextLevel();
+    if (player.isMaxLevel()) {
+        std::cout << " (MAX)";
+    }
+    std::cout << " | Slots: " << player.getInventory().getUsedSlots()
+              << "/" << player.getInventory().getMaxSlots()
               << " | Money: " << player.getMoney() << '\n';
 
     for (int y = 0; y < Region::Height; ++y) {
@@ -315,7 +322,14 @@ void Game::showFarmStatus() const {
               << " (" << world.getCurrentRegionName() << ")\n";
     std::cout << "Position: (" << player.getX() << ", " << player.getY() << ")\n";
     std::cout << "Level: " << player.getLevel() << '\n';
-    std::cout << "Exp: " << player.getExp() << '\n';
+    std::cout << "Exp: " << player.getExp()
+              << "/" << player.requiredExpForNextLevel();
+    if (player.isMaxLevel()) {
+        std::cout << " (MAX)";
+    }
+    std::cout << '\n';
+    std::cout << "Inventory slots: " << player.getInventory().getUsedSlots()
+              << "/" << player.getInventory().getMaxSlots() << '\n';
     std::cout << "Money: " << player.getMoney() << '\n';
     std::cout << "Crops: " << region.getCrops().size() << '\n';
 

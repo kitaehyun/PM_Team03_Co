@@ -6,6 +6,21 @@
 #include <string>
 #include <vector>
 
+namespace {
+constexpr int MaxLevel = 20;
+
+int clampLevel(int level) {
+    if (level < 1) {
+        return 1;
+    }
+    if (level > MaxLevel) {
+        return MaxLevel;
+    }
+
+    return level;
+}
+}
+
 Player::Player() : level(1), exp(0), money(100), x(8), y(6) {
     updateInventoryCapacity();
 }
@@ -15,12 +30,22 @@ void Player::gainExp(int amount) {
         return;
     }
 
+    if (isMaxLevel()) {
+        exp = 0;
+        return;
+    }
+
     exp += amount;
     bool leveledUp = false;
-    while (exp >= level * 100) {
-        exp -= level * 100;
+    while (!isMaxLevel() && exp >= requiredExpForNextLevel()) {
+        exp -= requiredExpForNextLevel();
         ++level;
         leveledUp = true;
+    }
+
+    level = clampLevel(level);
+    if (isMaxLevel()) {
+        exp = 0;
     }
 
     if (leveledUp) {
@@ -61,6 +86,28 @@ int Player::getX() const {
 
 int Player::getY() const {
     return y;
+}
+
+int Player::requiredExpForNextLevel() const {
+    if (isMaxLevel()) {
+        return 0;
+    }
+
+    if (level <= 5) {
+        return 100;
+    }
+    if (level <= 10) {
+        return 200;
+    }
+    if (level <= 15) {
+        return 300;
+    }
+
+    return 400;
+}
+
+bool Player::isMaxLevel() const {
+    return level >= MaxLevel;
 }
 
 void Player::setPosition(int newX, int newY) {
@@ -120,9 +167,22 @@ void Player::load(std::istream& in) {
     }
 
     if (values.size() >= 3) {
-        level = values[0];
-        exp = values[1];
+        level = clampLevel(values[0]);
+        exp = values[1] < 0 ? 0 : values[1];
         money = values[2];
+    }
+
+    if (isMaxLevel()) {
+        exp = 0;
+    }
+
+    while (!isMaxLevel() && exp >= requiredExpForNextLevel()) {
+        exp -= requiredExpForNextLevel();
+        ++level;
+    }
+
+    if (isMaxLevel()) {
+        exp = 0;
     }
 
     if (values.size() >= 5) {
