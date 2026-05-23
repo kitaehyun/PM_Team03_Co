@@ -149,6 +149,10 @@ void World::update() {
 }
 
 void World::save(std::ostream& out) const {
+    // World format:
+    // currentRegionIndex
+    // regionCount
+    // followed by regionCount Region::save() blocks in index order.
     out << currentRegionIndex << '\n';
     out << regions.size() << '\n';
     for (const Region& region : regions) {

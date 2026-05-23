@@ -465,9 +465,9 @@ void Game::showFarmStatus() const {
     displayCurrentMap();
     std::cout << "Farm Status\n";
     std::cout << "Day: " << gameState.getTimeManager().getCurrentDay() << '\n';
-    std::cout << "Region: " << world.getCurrentRegionIndex()
-              << " (" << world.getCurrentRegionName() << ")\n";
-    std::cout << "Position: (" << player.getX() << ", " << player.getY() << ")\n";
+    std::cout << "Current region index: " << world.getCurrentRegionIndex() << '\n';
+    std::cout << "Current region name: " << world.getCurrentRegionName() << '\n';
+    std::cout << "Player position: (" << player.getX() << ", " << player.getY() << ")\n";
     std::cout << "Level: " << player.getLevel() << '\n';
     std::cout << "Exp: " << player.getExp()
               << "/" << player.requiredExpForNextLevel();
@@ -475,7 +475,7 @@ void Game::showFarmStatus() const {
         std::cout << " (MAX)";
     }
     std::cout << '\n';
-    std::cout << "Inventory slots: " << player.getInventory().getUsedSlots()
+    std::cout << "Inventory slots used/max: " << player.getInventory().getUsedSlots()
               << "/" << player.getInventory().getMaxSlots() << '\n';
     std::cout << "Money: " << player.getMoney() << '\n';
     std::cout << "Crops: " << region.getCrops().size() << '\n';

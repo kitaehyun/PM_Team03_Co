@@ -109,6 +109,9 @@ void Marketplace::printPrices() const {
 }
 
 void Marketplace::save(std::ostream& out) const {
+    // Marketplace format:
+    // priceCount
+    // itemId basePrice currentPrice minPrice maxPrice
     out << prices.size() << '\n';
     for (const auto& pair : prices) {
         out << pair.first << ' '

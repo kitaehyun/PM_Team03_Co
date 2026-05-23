@@ -218,6 +218,14 @@ const std::string& Region::getName() const {
 }
 
 void Region::save(std::ostream& out) const {
+    // Region format:
+    // [REGION]
+    // name
+    // width height
+    // 17 rows of tile data
+    // [CROPS]
+    // cropCount
+    // x y cropId cropName growthTime currentGrowth basePrice watered harvested
     out << "[REGION]\n";
     out << name << '\n';
     out << Width << ' ' << Height << '\n';

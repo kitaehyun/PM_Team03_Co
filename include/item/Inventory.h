@@ -127,7 +127,7 @@ inline int Inventory::getMaxSlots() const {
 
 inline void Inventory::setMaxSlots(int newMaxSlots) {
     const int normalizedMaxSlots = newMaxSlots > 0 ? newMaxSlots : 1;
-    maxSlots = std::max(normalizedMaxSlots, getUsedSlots());
+    maxSlots = std::max(maxSlots, std::max(normalizedMaxSlots, getUsedSlots()));
 }
 
 inline bool Inventory::swapSlots(int indexA, int indexB) {
@@ -162,6 +162,9 @@ inline void Inventory::print() const {
 }
 
 inline void Inventory::save(std::ostream& out) const {
+    // Inventory format:
+    // maxSlots slotCount
+    // itemId "item name" quantity basePrice maxStack
     out << maxSlots << ' ' << slots.size() << '\n';
     for (const Item& item : slots) {
         out << item << '\n';

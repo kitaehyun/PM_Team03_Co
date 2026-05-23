@@ -151,6 +151,9 @@ void Player::updateInventoryCapacity() {
 }
 
 void Player::save(std::ostream& out) const {
+    // Player format:
+    // level exp money x y
+    // followed by Inventory::save()
     out << level << ' ' << exp << ' ' << money << ' ' << x << ' ' << y << '\n';
     inventory.save(out);
 }

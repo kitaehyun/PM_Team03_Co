@@ -51,6 +51,8 @@ const TimeManager& GameState::getTimeManager() const {
 }
 
 void GameState::save(std::ostream& out) const {
+    // Save file sections are plain text and loaded in this order.
+    // Shop is fixed game data and is intentionally not saved.
     out << "[TIME]\n";
     timeManager.save(out);
 

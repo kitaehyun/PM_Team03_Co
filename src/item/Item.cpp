@@ -119,6 +119,7 @@ bool Item::operator<(const Item& other) const {
 }
 
 std::ostream& operator<<(std::ostream& os, const Item& item) {
+    // Item format: itemId "display name" quantity basePrice maxStack
     os << item.id << ' ' << std::quoted(item.name) << ' '
        << item.quantity << ' ' << item.basePrice << ' ' << item.maxStack;
     return os;
