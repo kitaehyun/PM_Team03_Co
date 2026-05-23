@@ -38,6 +38,11 @@ bool getPortalDirection(int x, int y, Direction& direction) {
     return false;
 }
 
+bool isPortalTile(int x, int y) {
+    Direction direction = Direction::North;
+    return getPortalDirection(x, y, direction);
+}
+
 char displayTile(char tile) {
     switch (tile) {
     case 'C':
@@ -438,6 +443,11 @@ void Game::displayCurrentMap() const {
                 continue;
             }
 
+            if (isPortalTile(x, y)) {
+                std::cout << 'T';
+                continue;
+            }
+
             const Crop* crop = region.getCropAt(x, y);
             if (crop != nullptr) {
                 if (crop->isWatered() && !crop->isHarvestable()) {
@@ -454,7 +464,7 @@ void Game::displayCurrentMap() const {
         std::cout << '\n';
     }
 
-    std::cout << "Legend: @ player, . clean, = farm, x polluted, ~ water, # ruin, H home, S shop, M market, + crop, o watered crop, * ready\n";
+    std::cout << "Legend: @ player, T portal, . clean, = farm, x polluted, # ruin, H home, S shop, M market, + crop, o watered crop, * ready\n";
 }
 
 void Game::showFarmStatus() const {

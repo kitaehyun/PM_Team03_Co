@@ -39,7 +39,13 @@ Region::Region() : name("Unnamed_Region"), tiles(createDefaultTiles()) {
     applyNamedTiles();
 }
 
-Region::Region(const std::string& name) : name(name), tiles(createDefaultTiles()) {
+Region::Region(const std::string& name)
+    : name(name), tiles(createDefaultTilesForRegion(defaultRegionIndexForName(name))) {
+    applyNamedTiles();
+}
+
+Region::Region(const std::string& name, int regionIndex)
+    : name(name), tiles(createDefaultTilesForRegion(regionIndex)) {
     applyNamedTiles();
 }
 
@@ -98,13 +104,18 @@ void Region::setTile(int x, int y, char tile) {
     }
 }
 
+void Region::initializeDefaultTiles(int regionIndex) {
+    tiles = createDefaultTilesForRegion(regionIndex);
+    applyNamedTiles();
+}
+
 bool Region::canMoveTo(int x, int y) const {
     if (!isInside(x, y)) {
         return false;
     }
 
     const char tile = getTile(x, y);
-    return tile != 'W' && tile != 'R';
+    return tile != 'R';
 }
 
 bool Region::canPlantAt(int x, int y) const {
@@ -259,12 +270,13 @@ void Region::save(std::ostream& out) const {
 
 void Region::load(std::istream& in) {
     clearCrops();
-    tiles = createDefaultTiles();
+    tiles = createDefaultTilesForRegion(defaultRegionIndexForName(name));
 
     std::string marker;
     in >> marker;
     if (marker != "[REGION]") {
         name = marker;
+        tiles = createDefaultTilesForRegion(defaultRegionIndexForName(name));
         applyNamedTiles();
 
         std::size_t oldCropCount = 0;
@@ -327,7 +339,7 @@ void Region::load(std::istream& in) {
     }
 
     if (!loadedValidTiles) {
-        tiles = createDefaultTiles();
+        tiles = createDefaultTilesForRegion(defaultRegionIndexForName(name));
         applyNamedTiles();
     }
 
@@ -359,21 +371,190 @@ void Region::load(std::istream& in) {
 }
 
 std::vector<std::string> Region::createDefaultTiles() {
-    return {
-        "CCCCCCCCCCCCCCCCC",
-        "CCCCCCCCCCCCCCCCC",
-        "CCFFFFCCPPPPPPPCC",
-        "CCFFFFCCPPPWWPPCC",
-        "CCCCCCCCPPPRRPPCC",
-        "CCCCCCFFFPPPPPPCC",
-        "CCCCPPFFFCCCCCCCC",
-        "CCCCPPCCCCCCCCCCC",
-        "CCCCCCCCCCCCCCCCC",
-        "CCRRCCCCCCCCCWWCC",
-        "CCCCCCCCCCCCCCCCC",
-        "CCCCCCCCCCCCCCCCC",
-        "CCCCCCCCCCCCCCCCC",
-    };
+    return createDefaultTilesForRegion(4);
+}
+
+std::vector<std::string> Region::createDefaultTilesForRegion(int regionIndex) {
+    switch (regionIndex) {
+    case 0:
+        return {
+            "CCCRRRCCCCRRRCCCC",
+            "CCRRRCCCCCCRRRCCC",
+            "CPPRCCPPCCCRRCCCC",
+            "CPPCCCCPPCCCCRCCC",
+            "CCCCRRCCCCPPCCCCC",
+            "CCCRRCCCPPCCCCCCC",
+            "CCPPCCCCRRRCCCCPC",
+            "CCCCCPPPCRRCCCCCC",
+            "CCRRCCCCCCCCPPCCC",
+            "CRRRCCCPPPCCCCCCC",
+            "CCCCCCCCRRCCCCPCC",
+            "CCPCCCCCCCRRCCCCC",
+            "CCCCCCCCPCCCCCCCC",
+        };
+    case 1:
+        return {
+            "CCCCCCCCCCCCCCCCC",
+            "CCCFFFFCCCCCCCCCC",
+            "CCFFFFFFCCCCCCCCC",
+            "CCCFFFFCCCCPPCCCC",
+            "CCCCCCCCCCPPCCCCC",
+            "CCFFFCCCCCCCCCCCC",
+            "CFFFFFCCCCCCCFFFC",
+            "CCFFFCCCCCCCCFFCC",
+            "CCCCCCCCPPCCCCCCC",
+            "CCCCCCCCPPCCCCCCC",
+            "CCCCCFFFFFCCCCCCC",
+            "CCCCCCFFFCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+        };
+    case 2:
+        return {
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCFFFFFCCCCCCC",
+            "CCCCFFFFFFFCCCCCC",
+            "CCCCCFFFFFCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCFFFCCCCCCC",
+            "CCCCCCFFFFFCCCCCC",
+            "CCCCCCCFFFCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+        };
+    case 3:
+        return {
+            "CCCCPPPPPPPPCCCCC",
+            "CCCPPPPPPPPPPPCCC",
+            "CCPPPPCCCCPPPPCCC",
+            "CPPPCCCCCCCPPPCCC",
+            "CCPPCCRRRCCPPPPCC",
+            "CCPPCCCCCCPPPPCCC",
+            "CPPPPPCCCCPPPPPPC",
+            "CCPPPPCCCCCCPPCCC",
+            "CCCPPPPPCCCPPPCCC",
+            "CCCCPPPPPPPPPCCCC",
+            "CCCCCCPPPPCCCCCCC",
+            "CCCCCCCCPPCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+        };
+    case 4:
+        return {
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCFFFFCCCCCCFFFFC",
+            "CCFFFFCCCCCCFFFFC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCFFFCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCFFFCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCFFFFCCCCCCFFFFC",
+            "CCFFFFCCCCCCFFFFC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+        };
+    case 5:
+        return {
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCCCCCCCFFCC",
+            "CCCCCCCCCCCCFFFFC",
+            "CCCCCCCCCCCCCFFCC",
+            "CCCCPPCCCCCCCCCCC",
+            "CCCCPPCCCCCCCCCCC",
+            "CCCCCCCCCCCCCCCCF",
+            "CCCCCCCCCCFFFFCCC",
+            "CCCCCCCCCFFFFFFCC",
+            "CCCCCCCCCCFFFFCCC",
+            "CCRRCCCCCCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+        };
+    case 6:
+        return {
+            "CCPPPPPPPPPPPPCCC",
+            "CPPPPPPPPPPPPPPCC",
+            "CPPPPRRPPPPPPPPCC",
+            "CPPPPRRPPCCCCPPCC",
+            "CCPPPPPPCCCCPPCCC",
+            "CCPPCCCCCCCCPPCCC",
+            "CPPPCCCCRRCCCCPPC",
+            "CCPPCCCCRRCCCCCCC",
+            "CCPPPPPPPPPPCCCCC",
+            "CCCCPPPPPPPPPPCCC",
+            "CCCCCCPPPPPPPCCCC",
+            "CCCCCCCCPPPPCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+        };
+    case 7:
+        return {
+            "CCCCCCCCCCCCCCCCC",
+            "CCFFFFFCCCFFFFFCC",
+            "CCFFFFFCCCFFFFFCC",
+            "CCFFFFFCCCFFFFFCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCFFFFFCCCFFFFCC",
+            "CFFFFFCCCCCFFFFFC",
+            "CCCFFFFFCCCFFFFCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCFFFFCCCCCCFFFCC",
+            "CCFFFFCCCCCCFFFCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+        };
+    case 8:
+        return {
+            "CCCCCCRRCCCCCCCCC",
+            "CCCCCRRRRRCCCCCCC",
+            "CCCPPPCRRRCPPPCCC",
+            "CCCPPPCCCCCPPPCCC",
+            "CCCCCCRCCCRCCCCCC",
+            "CCRRCCCCCCCCCRRCC",
+            "CPPPCCCRRRCCCPPPC",
+            "CCCCCCCCRCCCCCCCC",
+            "CCCPPPCCCCCPPPCCC",
+            "CCCCRRCCCCCRRCCCC",
+            "CCCCCCPPPPPCCCCCC",
+            "CCCCCCCCPCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+        };
+    default:
+        return createDefaultTilesForRegion(4);
+    }
+}
+
+int Region::defaultRegionIndexForName(const std::string& name) {
+    if (name == "North_West_Ruins" || name == "North_West_Wastes" || name == "North_West_Field") {
+        return 0;
+    }
+    if (name == "North_Field") {
+        return 1;
+    }
+    if (name == "North_East_Clean_Field" || name == "North_East_Ruins" || name == "North_East_Field") {
+        return 2;
+    }
+    if (name == "West_Polluted_Field" || name == "West_Field") {
+        return 3;
+    }
+    if (name == "Starting_Farm") {
+        return 4;
+    }
+    if (name == "East_Clear_Field" || name == "East_Field") {
+        return 5;
+    }
+    if (name == "South_West_Wasteland" || name == "South_West_Marsh" || name == "South_West_Field") {
+        return 6;
+    }
+    if (name == "South_Farm_Field" || name == "South_Field") {
+        return 7;
+    }
+    if (name == "South_East_Industrial" || name == "South_East_Basin" || name == "South_East_Field") {
+        return 8;
+    }
+
+    return 4;
 }
 
 std::string Region::makePositionKey(int x, int y) const {
