@@ -158,13 +158,12 @@ void Game::processCommand(char command) {
         break;
 
     case 'v': {
-        const Item* potatoes = player.getInventory().findItem("potato");
-        if (potatoes == nullptr || potatoes->getQuantity() == 0) {
+        const int quantity = player.getInventory().getTotalQuantity("potato");
+        if (quantity == 0) {
             std::cout << "No potatoes to sell.\n";
             break;
         }
 
-        const int quantity = potatoes->getQuantity();
         if (gameState.getMarketplace().sell(player, "potato", quantity)) {
             std::cout << "Sold " << quantity << " potato(es) for "
                       << quantity * gameState.getMarketplace().getPrice("potato") << ".\n";

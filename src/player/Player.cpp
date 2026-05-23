@@ -6,7 +6,9 @@
 #include <string>
 #include <vector>
 
-Player::Player() : level(1), exp(0), money(100), x(8), y(6) {}
+Player::Player() : level(1), exp(0), money(100), x(8), y(6) {
+    updateInventoryCapacity();
+}
 
 void Player::gainExp(int amount) {
     if (amount <= 0) {
@@ -14,9 +16,15 @@ void Player::gainExp(int amount) {
     }
 
     exp += amount;
+    bool leveledUp = false;
     while (exp >= level * 100) {
         exp -= level * 100;
         ++level;
+        leveledUp = true;
+    }
+
+    if (leveledUp) {
+        updateInventoryCapacity();
     }
 }
 
@@ -65,12 +73,34 @@ void Player::move(int dx, int dy) {
     y += dy;
 }
 
-Inventory<Item>& Player::getInventory() {
+Inventory& Player::getInventory() {
     return inventory;
 }
 
-const Inventory<Item>& Player::getInventory() const {
+const Inventory& Player::getInventory() const {
     return inventory;
+}
+
+int Player::getInventoryCapacity() const {
+    int capacity = 8;
+    if (level >= 5) {
+        capacity += 2;
+    }
+    if (level >= 10) {
+        capacity += 2;
+    }
+    if (level >= 15) {
+        capacity += 2;
+    }
+    if (level >= 20) {
+        capacity += 2;
+    }
+
+    return capacity;
+}
+
+void Player::updateInventoryCapacity() {
+    inventory.setMaxSlots(getInventoryCapacity());
 }
 
 void Player::save(std::ostream& out) const {
@@ -103,5 +133,7 @@ void Player::load(std::istream& in) {
         y = 6;
     }
 
+    updateInventoryCapacity();
     inventory.load(in);
+    updateInventoryCapacity();
 }

@@ -1,5 +1,6 @@
 #include "world/Region.h"
 
+#include "item/ItemDatabase.h"
 #include "player/Player.h"
 
 #include <istream>
@@ -8,6 +9,27 @@
 
 namespace {
 constexpr int PurifyCost = 25;
+
+std::string getCropProductId(const std::string& cropName) {
+    if (cropName == "Potato") {
+        return "potato";
+    }
+    if (cropName == "Carrot") {
+        return "carrot";
+    }
+
+    return "";
+}
+
+Item makeHarvestItemForCrop(const Crop& crop) {
+    const ItemDatabase itemDatabase;
+    const ItemData* itemData = itemDatabase.findItem(getCropProductId(crop.getName()));
+    if (itemData != nullptr) {
+        return Item(itemData->id, itemData->name, 1, itemData->baseSellPrice, itemData->maxStack);
+    }
+
+    return Item(crop.getName(), 1, crop.getBasePrice());
+}
 }
 
 Region::Region() : name("Unnamed_Region"), tiles(createDefaultTiles()) {
@@ -144,7 +166,12 @@ bool Region::harvestCropAt(int x, int y, Player& player) {
         return false;
     }
 
-    Item harvestedItem = crop->harvest();
+    Item harvestedItem = makeHarvestItemForCrop(*crop);
+    if (!player.getInventory().canAddItem(harvestedItem)) {
+        return false;
+    }
+
+    crop->harvest();
     if (harvestedItem.getQuantity() > 0) {
         player.getInventory().addItem(harvestedItem);
         player.gainExp(5);
