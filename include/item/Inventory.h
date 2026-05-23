@@ -33,6 +33,7 @@ public:
 private:
     static bool itemMatches(const Item& item, const std::string& itemId);
     static bool addItemToSlots(std::vector<Item>& targetSlots, int slotLimit, const Item& item);
+    void compactStacks();
 
     std::vector<Item> slots;
     int maxSlots;
@@ -77,6 +78,7 @@ inline bool Inventory::removeItem(const std::string& itemId, int quantity) {
         }
     }
 
+    compactStacks();
     return true;
 }
 
@@ -217,6 +219,27 @@ inline void Inventory::load(std::istream& in) {
 
 inline bool Inventory::itemMatches(const Item& item, const std::string& itemId) {
     return item.getId() == itemId || item.getName() == itemId;
+}
+
+inline void Inventory::compactStacks() {
+    for (std::size_t i = 0; i < slots.size(); ++i) {
+        for (std::size_t j = i + 1; j < slots.size();) {
+            if (!slots[i].canStackWith(slots[j])) {
+                ++j;
+                continue;
+            }
+
+            const int movedQuantity = std::min(slots[i].getRemainingStackSpace(), slots[j].getQuantity());
+            slots[i].addQuantity(movedQuantity);
+            slots[j].setQuantity(slots[j].getQuantity() - movedQuantity);
+
+            if (slots[j].getQuantity() == 0) {
+                slots.erase(slots.begin() + static_cast<std::vector<Item>::difference_type>(j));
+            } else {
+                ++j;
+            }
+        }
+    }
 }
 
 inline bool Inventory::addItemToSlots(std::vector<Item>& targetSlots, int slotLimit, const Item& item) {

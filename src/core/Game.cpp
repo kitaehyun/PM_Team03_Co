@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <iostream>
 #include <limits>
+#include <vector>
 
 namespace {
 constexpr const char* SaveFilePath = "saves/save.txt";
@@ -85,7 +86,7 @@ void Game::run() {
 void Game::printMenu() const {
     std::cout << "Commands\n";
     std::cout << "w/a/s/d - move | p - purify | t - till | g - plant potato\n";
-    std::cout << "r - water crop | h - harvest crop | e - interact | 3 - next day | v - sell potatoes\n";
+    std::cout << "r - water crop | h - harvest crop | e - interact | 3 - next day\n";
     std::cout << "i - inventory | m or 9 - map/status | 7 - save | 8 - load | q or 0 - quit\n";
 }
 
@@ -158,24 +159,13 @@ void Game::processCommand(char command) {
     case '3':
         gameState.getTimeManager().nextDay();
         gameState.update();
+        gameState.getMarketplace().updateDailyPrices();
         std::cout << "A new day begins.\n";
         break;
 
-    case 'v': {
-        const int quantity = player.getInventory().getTotalQuantity("potato");
-        if (quantity == 0) {
-            std::cout << "No potatoes to sell.\n";
-            break;
-        }
-
-        if (gameState.getMarketplace().sell(player, "potato", quantity)) {
-            std::cout << "Sold " << quantity << " potato(es) for "
-                      << quantity * gameState.getMarketplace().getPrice("potato") << ".\n";
-        } else {
-            std::cout << "Could not sell potatoes.\n";
-        }
+    case 'v':
+        std::cout << "Use the market tile (M) and press e to sell selected quantities.\n";
         break;
-    }
 
     case 'i':
         player.getInventory().print();
@@ -222,6 +212,11 @@ void Game::interact() {
 
     if (tile == 'S') {
         openShop();
+        return;
+    }
+
+    if (tile == 'M') {
+        openMarketplace();
         return;
     }
 
@@ -277,6 +272,89 @@ void Game::openShop() {
     } else {
         std::cout << "Could not buy " << displayName
                   << ". Check level, money, quantity, and inventory space.\n";
+    }
+}
+
+void Game::openMarketplace() {
+    Player& player = gameState.getPlayer();
+    Marketplace& marketplace = gameState.getMarketplace();
+    const ItemDatabase itemDatabase;
+
+    std::vector<std::string> sellableItemIds;
+    for (const Item& item : player.getInventory().getSlots()) {
+        const std::string& itemId = item.getId();
+        if (!marketplace.canSell(itemId)) {
+            continue;
+        }
+
+        bool alreadyListed = false;
+        for (const std::string& listedId : sellableItemIds) {
+            if (listedId == itemId) {
+                alreadyListed = true;
+                break;
+            }
+        }
+
+        if (!alreadyListed) {
+            sellableItemIds.push_back(itemId);
+        }
+    }
+
+    if (sellableItemIds.empty()) {
+        marketplace.printSellableItems(player, itemDatabase);
+        return;
+    }
+
+    std::cout << "Marketplace sell list\n";
+    for (std::size_t i = 0; i < sellableItemIds.size(); ++i) {
+        const std::string& itemId = sellableItemIds[i];
+        const ItemData* itemData = itemDatabase.findItem(itemId);
+        const std::string displayName = itemData == nullptr ? itemId : itemData->name;
+        std::cout << (i + 1) << ". " << displayName
+                  << " [" << itemId << "]"
+                  << " owned: " << player.getInventory().getTotalQuantity(itemId)
+                  << " price: " << marketplace.getSellPrice(itemId) << '\n';
+    }
+
+    int itemNumber = 0;
+    std::cout << "Item number (0 to cancel): ";
+    if (!(std::cin >> itemNumber)) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid item number.\n";
+        return;
+    }
+
+    if (itemNumber == 0) {
+        std::cout << "Cancelled sale.\n";
+        return;
+    }
+
+    if (itemNumber < 1 || itemNumber > static_cast<int>(sellableItemIds.size())) {
+        std::cout << "Invalid item number.\n";
+        return;
+    }
+
+    int quantity = 0;
+    std::cout << "Quantity: ";
+    if (!(std::cin >> quantity)) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid quantity.\n";
+        return;
+    }
+
+    const std::string& selectedItemId = sellableItemIds[static_cast<std::size_t>(itemNumber - 1)];
+    const int price = marketplace.getSellPrice(selectedItemId);
+    const ItemData* itemData = itemDatabase.findItem(selectedItemId);
+    const std::string displayName = itemData == nullptr ? selectedItemId : itemData->name;
+
+    if (marketplace.sell(player, selectedItemId, quantity)) {
+        std::cout << "Sold " << quantity << " " << displayName
+                  << " for " << (price * quantity) << ".\n";
+    } else {
+        std::cout << "Could not sell " << displayName
+                  << ". Check quantity and market rules.\n";
     }
 }
 

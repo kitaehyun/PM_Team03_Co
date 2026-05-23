@@ -14,6 +14,7 @@ private:
     void processCommand(char command);
     void interact();
     void openShop();
+    void openMarketplace();
     void movePlayer(int dx, int dy);
     void checkPortal(Direction direction);
     void displayCurrentMap() const;
