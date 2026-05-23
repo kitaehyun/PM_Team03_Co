@@ -34,6 +34,14 @@ const Marketplace& GameState::getMarketplace() const {
     return marketplace;
 }
 
+Shop& GameState::getShop() {
+    return shop;
+}
+
+const Shop& GameState::getShop() const {
+    return shop;
+}
+
 TimeManager& GameState::getTimeManager() {
     return timeManager;
 }

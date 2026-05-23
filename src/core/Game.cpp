@@ -1,6 +1,7 @@
 #include "core/Game.h"
 
 #include "entity/Crop.h"
+#include "item/ItemDatabase.h"
 
 #include <cctype>
 #include <filesystem>
@@ -84,7 +85,7 @@ void Game::run() {
 void Game::printMenu() const {
     std::cout << "Commands\n";
     std::cout << "w/a/s/d - move | p - purify | t - till | g - plant potato\n";
-    std::cout << "r - water crop | h - harvest crop | e or 3 - next day | v - sell potatoes\n";
+    std::cout << "r - water crop | h - harvest crop | e - interact | 3 - next day | v - sell potatoes\n";
     std::cout << "i - inventory | m or 9 - map/status | 7 - save | 8 - load | q or 0 - quit\n";
 }
 
@@ -151,6 +152,9 @@ void Game::processCommand(char command) {
         break;
 
     case 'e':
+        interact();
+        break;
+
     case '3':
         gameState.getTimeManager().nextDay();
         gameState.update();
@@ -208,6 +212,71 @@ void Game::processCommand(char command) {
     default:
         std::cout << "Unknown command.\n";
         break;
+    }
+}
+
+void Game::interact() {
+    const Player& player = gameState.getPlayer();
+    const Region& region = gameState.getWorld().getCurrentRegion();
+    const char tile = region.getTile(player.getX(), player.getY());
+
+    if (tile == 'S') {
+        openShop();
+        return;
+    }
+
+    std::cout << "There is nothing to interact with here.\n";
+}
+
+void Game::openShop() {
+    Player& player = gameState.getPlayer();
+    const ItemDatabase itemDatabase;
+    const auto& shopItems = gameState.getShop().getItems();
+
+    if (shopItems.empty()) {
+        std::cout << "The shop has nothing for sale.\n";
+        return;
+    }
+
+    gameState.getShop().printItems(player, itemDatabase);
+
+    int itemNumber = 0;
+    std::cout << "Item number (0 to cancel): ";
+    if (!(std::cin >> itemNumber)) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid item number.\n";
+        return;
+    }
+
+    if (itemNumber == 0) {
+        std::cout << "Cancelled purchase.\n";
+        return;
+    }
+
+    if (itemNumber < 1 || itemNumber > static_cast<int>(shopItems.size())) {
+        std::cout << "Invalid item number.\n";
+        return;
+    }
+
+    int quantity = 0;
+    std::cout << "Quantity: ";
+    if (!(std::cin >> quantity)) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid quantity.\n";
+        return;
+    }
+
+    const ShopItem& selectedItem = shopItems[static_cast<std::size_t>(itemNumber - 1)];
+    const ItemData* itemData = itemDatabase.findItem(selectedItem.itemId);
+    const std::string displayName = itemData == nullptr ? selectedItem.itemId : itemData->name;
+
+    if (gameState.getShop().buy(player, selectedItem.itemId, quantity, itemDatabase)) {
+        std::cout << "Bought " << quantity << " " << displayName << ".\n";
+    } else {
+        std::cout << "Could not buy " << displayName
+                  << ". Check level, money, quantity, and inventory space.\n";
     }
 }
 
