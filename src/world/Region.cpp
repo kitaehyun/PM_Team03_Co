@@ -347,9 +347,10 @@ void Region::applyNamedTiles() {
         return;
     }
 
-    setTile(8, 6, 'H');
-    setTile(6, 6, 'S');
-    setTile(10, 6, 'M');
+    setTile(8, 6, 'H');   // Residence
+    setTile(6, 6, 'S');   // Storage
+    setTile(10, 6, 'M');  // Farm (Market)
+    setTile(8, 8, 'B');   // Barn
 }
 
 void Region::clearCrops() {

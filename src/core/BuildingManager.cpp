@@ -1,4 +1,5 @@
-#include "entity/BuildingManager.h" 
+#include "entity/BuildingManager.h"
+#include "entity/Livestock.h"
 #include <istream> 
 #include <ostream>
 
@@ -30,4 +31,53 @@ void BuildingManager::load(std::istream& in) {
         barn.setLevel(b);
         farm.setLevel(f);
     }
+}
+
+// ==========================================
+// Barn 함수 구현
+// ==========================================
+
+void Barn::update() {
+    // 모든 가축 업데이트 (하루 경과)
+    for (auto* animal : animals) {
+        if (animal != nullptr) {
+            animal->update();
+        }
+    }
+}
+
+void Barn::save(std::ostream& out) const {
+    out << level << '\n';
+    out << animals.size() << '\n';
+    for (const auto* animal : animals) {
+        if (animal != nullptr) {
+            animal->save(out);
+        }
+    }
+}
+
+void Barn::load(std::istream& in) {
+    in >> level;
+    clearAnimals();
+    
+    std::size_t animalCount = 0;
+    in >> animalCount;
+    
+    for (std::size_t i = 0; i < animalCount; ++i) {
+        Livestock* animal = new Livestock();
+        animal->load(in);
+        if (in) {
+            animals.push_back(animal);
+        } else {
+            delete animal;
+            break;
+        }
+    }
+}
+
+void Barn::clearAnimals() {
+    for (auto* animal : animals) {
+        delete animal;
+    }
+    animals.clear();
 }

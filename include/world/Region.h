@@ -33,7 +33,7 @@ public:
     Crop* getCropAt(int x, int y);
     const Crop* getCropAt(int x, int y) const;
     bool hasCropAt(int x, int y) const;
-    bool plantCropAt(int x, int y, Crop* crop);
+    virtual bool plantCropAt(int x, int y, Crop* crop);
     bool waterCropAt(int x, int y);
     bool harvestCropAt(int x, int y, Player& player);
 
@@ -47,6 +47,11 @@ public:
     void save(std::ostream& out) const;
     void load(std::istream& in);
 
+protected:
+    std::string name;
+    std::vector<std::string> tiles;
+    std::map<std::string, Crop*> crops;
+
 private:
     static std::vector<std::string> createDefaultTiles();
 
@@ -54,8 +59,4 @@ private:
     void applyNamedTiles();
     void clearCrops();
     void copyFrom(const Region& other);
-
-    std::string name;
-    std::vector<std::string> tiles;
-    std::map<std::string, Crop*> crops;
 };

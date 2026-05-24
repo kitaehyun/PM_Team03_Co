@@ -5,6 +5,7 @@
 #include <string>
 
 class Player;
+class BuildingManager;
 
 class Marketplace {
 public:
@@ -14,6 +15,9 @@ public:
     bool sell(Player& player, const std::string& itemName, int quantity);
 
     void printPrices() const;
+
+    // 건축물 업그레이드 상점 메뉴
+    void showBuildingUpgradeShop(Player& player, BuildingManager& buildingManager);
 
     void save(std::ostream& out) const;
     void load(std::istream& in);

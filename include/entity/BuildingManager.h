@@ -1,5 +1,6 @@
 #pragma once 
 #include <iostream>
+#include <vector>
 #include "entity/Entity.h" // 맵 배치 및 상호작용을 위해 Entity 인터페이스(부모)를 가져옵니다.
 #include "item/Inventory.h"
 #include "item/Item.h"
@@ -131,7 +132,6 @@ public:
                 std::cin >> itemName;
 
                 std::cout << "Quantity: ";
-                int quantity;
 
                 if (!(std::cin >> quantity)) {
                     std::cin.clear();
@@ -276,35 +276,72 @@ public:
 // 3. 축사 클래스 (Barn)
 // - 역할: 가축을 기르고 생산물(우유, 달걀 등)을 얻는 공간입니다.
 // ==========================================
+class Livestock;  // 전방 선언
+
 class Barn : public Entity {
 private:
     int level = 1;
     UpgradeInfo table[4] = { {0,0}, {0,0}, {500, 8}, {1500, 18} };
+    std::vector<Livestock*> animals;  // 사육 중인 가축 목록
 
 public:
     // 고유 ID 203번, 이름 "Barn" 설정
     Barn() : Entity(203, "Barn") {}
-
-    // 매 턴(하루)마다 가축들이 생산물을 만들어내는 자동화 로직이 들어갈 곳입니다.
-    void update() override {
-        // [TODO] 매일 가축 수에 비례하여 아이템 생산
+    
+    ~Barn() {
+        clearAnimals();
     }
+
+    // 매 턴(하루)마다 가축들이 생산물을 만들어내는 자동화 로직
+    void update() override;
 
     void interact(Player& player) override {
         std::cout << "\n[Barn] Opening animal care menu. (Current Level: " << level << ")" << std::endl;
     }
 
-    void save(std::ostream& out) const override { 
-        out << level << "\n"; 
-    }
-
-    void load(std::istream& in) override { 
-        in >> level; 
-    }
+    void save(std::ostream& out) const override;
+    void load(std::istream& in) override;
 
     int getLevel() const { return level; }
     int getUpgradeCost() const { return (level < 3) ? table[level + 1].cost : -1; }
     int getRewardExp() const { return (level < 3) ? table[level + 1].rewardExp : 0; }
+    
+    // 축사의 핵심 기능: 레벨에 따른 최대 사육 가능 동물 수 (1레벨: 4마리, 2레벨: 7마리, 3레벨: 10마리)
+    int getMaxAnimals() const { 
+        if (level == 1) return 4;
+        if (level == 2) return 7;
+        return 10;
+    }
+    
+    // 현재 사육 중인 동물 수
+    int getCurrentAnimalCount() const {
+        int count = 0;
+        for (const auto* animal : animals) {
+            if (animal != nullptr) count++;
+        }
+        return count;
+    }
+    
+    // 동물 추가 가능 여부
+    bool canAddAnimal() const {
+        return getCurrentAnimalCount() < getMaxAnimals();
+    }
+    
+    // 동물 추가
+    bool addAnimal(Livestock* animal) {
+        if (canAddAnimal() && animal != nullptr) {
+            animals.push_back(animal);
+            return true;
+        }
+        return false;
+    }
+    
+    // 가축 목록 가져오기
+    std::vector<Livestock*>& getAnimals() { return animals; }
+    const std::vector<Livestock*>& getAnimals() const { return animals; }
+    
+    void clearAnimals();
+    
     void setLevel(int lvl) { level = lvl; }
     void upgrade() { if (level < 3) level++; }
 };
@@ -342,6 +379,13 @@ public:
     
     // 농장의 핵심 기능: 기본 수확량(base)을 넣으면 3레벨일 때 2배로 계산해서 돌려줍니다.
     int getHarvestYield(int base) const { return (level == 3) ? base * 2 : base; }
+    
+    // 농장의 핵심 기능: 레벨에 따른 경작 가능 타일 수 (1레벨: 15칸, 2레벨: 30칸, 3레벨: 60칸)
+    int getMaxTiles() const {
+        if (level == 1) return 15;
+        if (level == 2) return 30;
+        return 60;
+    }
     
     void setLevel(int lvl) { level = lvl; }
     void upgrade() { if (level < 3) level++; }
