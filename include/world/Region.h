@@ -40,6 +40,7 @@ public:
     bool plantCropAt(int x, int y, Crop* crop);
     bool waterCropAt(int x, int y);
     bool harvestCropAt(int x, int y, Player& player);
+    void triggerDrought();
 
     // 가축 관련
     Livestock* getLivestockAt(int x, int y);
@@ -48,6 +49,7 @@ public:
     bool placeLivestockAt(int x, int y, Livestock* livestock);
     bool collectLivestockAt(int x, int y, Player& player);
     const std::map<std::string, Livestock*>& getLivestocks() const;
+    void triggerPlague(); 
 
     // 타일 관련
     bool purifyTile(Player& player, int x, int y);

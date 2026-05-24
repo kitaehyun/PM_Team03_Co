@@ -143,18 +143,25 @@ bool Region::harvestCropAt(int x, int y, Player& player) {
     if (found == crops.end() || found->second == nullptr) return false;
 
     Crop* crop = found->second;
-    if (!crop->isHarvestable()) return false;
+
+    if (!crop->isHarvestable() && !crop->isContaminated()) return false;
+    if (crop->isHarvested()) return false;
 
     Item harvestedItem = crop->harvest();
     if (harvestedItem.getQuantity() > 0) {
         player.getInventory().addItem(harvestedItem);
-        player.gainExp(5);
+        // 시든 작물은 경험치 없음, 정상 수확만 경험치 지급
+        if (!crop->isContaminated()) {
+            player.gainExp(crop->getHarvestExp());
+        }
     }
 
     delete crop;
     crops.erase(found);
     return true;
 }
+
+
 
 // ── 가축 관련 ────────────────────────────────────────────
 
@@ -237,6 +244,22 @@ void Region::setPollutionLevel(int level) {
 
 void Region::reducePollution(int amount) {
     pollutionLevel = std::max(0, pollutionLevel - amount);
+}
+
+void Region::triggerDrought() {
+    for (auto& pair : crops) {
+        if (pair.second != nullptr && !pair.second->isHarvested()) {
+            pair.second->wither();  // 작물 시듦 처리
+        }
+    }
+}
+
+void Region::triggerPlague() {
+    for (auto& pair : livestocks) {
+        if (pair.second != nullptr && !pair.second->isDead()) {
+            pair.second->kill();  // 가축 폐사 처리
+        }
+    }
 }
 
 // ── 기타 ─────────────────────────────────────────────────

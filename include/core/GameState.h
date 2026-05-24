@@ -6,6 +6,7 @@
 #include "world/World.h"
 
 #include <iosfwd>
+#include <string>
 
 class GameState {
 public:
@@ -25,6 +26,8 @@ public:
     TimeManager& getTimeManager();
     const TimeManager& getTimeManager() const;
 
+    const std::string& getLastEvent() const;  // 추가
+
     void save(std::ostream& out) const;
     void load(std::istream& in);
 
@@ -33,4 +36,5 @@ private:
     World world;
     Marketplace marketplace;
     TimeManager timeManager;
+    std::string lastEvent;  // 추가
 };

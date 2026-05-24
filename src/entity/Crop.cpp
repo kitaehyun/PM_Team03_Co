@@ -12,7 +12,7 @@ Crop::Crop()
     : Entity(0, ""),
       growthTime(0), currentGrowth(0), basePrice(0),
       watered(false), harvested(false), contaminated(false),
-      shelfLife(0), daysAfterHarvest(0) {}
+      daysWithoutWater(0) {}
 
 Crop::Crop(const CropType& type)
     : Entity(nextId++, type.name),
@@ -23,22 +23,27 @@ Crop::Crop(const CropType& type)
       watered(false),
       harvested(false),
       contaminated(false),
-      shelfLife(type.shelfLife),
-      daysAfterHarvest(0) {}
+      daysWithoutWater(0) {}
 
 void Crop::update() {
-    // 오염/수확 상태면 성장 안 함
-    if (!harvested && !contaminated && watered && currentGrowth < growthTime) {
-        ++currentGrowth;
-    }
-
-    // 수확된 작물은 유통기한 카운트
-    if (harvested) {
-        ++daysAfterHarvest;
+    if (!harvested && !contaminated) {
+        if (watered) {
+            daysWithoutWater = 0;
+            if (currentGrowth < growthTime) {
+                ++currentGrowth;
+            }
+        } else {
+            ++daysWithoutWater;
+            // 3일째 물을 안 주면 시듦
+            if (daysWithoutWater >= 3) {
+                contaminated = true;
+            }
+        }
     }
 
     watered = false;
 }
+
 
 void Crop::checkPollution(int currentPollution) {
     if (!harvested && currentPollution > cropType.maxPollution) {
@@ -48,8 +53,8 @@ void Crop::checkPollution(int currentPollution) {
 
 void Crop::interact(Player& player) {
     if (isHarvestable()) {
-        Item harvested = harvest();
-        player.getInventory().addItem(harvested);
+        Item item = harvest();
+        player.getInventory().addItem(item);
         player.gainExp(5);
     }
 }
@@ -57,6 +62,12 @@ void Crop::interact(Player& player) {
 void Crop::water() {
     if (!harvested && !contaminated) {
         watered = true;
+    }
+}
+
+void Crop::wither() {
+    if (!harvested) {
+        contaminated = true;
     }
 }
 
@@ -72,32 +83,37 @@ bool Crop::isContaminated() const {
     return contaminated;
 }
 
-bool Crop::isRotted() const {
-    return harvested && daysAfterHarvest > shelfLife;
+bool Crop::isWithered() const {
+    return contaminated;
 }
 
 Item Crop::harvest() {
-    if (!isHarvestable()) {
-        return Item();
+    // 정상 수확
+    if (isHarvestable()) {
+        harvested = true;
+
+        CropGrade grade = rollGrade();
+        int finalPrice = getGradePrice(grade);
+
+        std::string gradeName;
+        switch (grade) {
+            case CropGrade::S: gradeName = "[S]"; break;
+            case CropGrade::A: gradeName = "[A]"; break;
+            case CropGrade::B: gradeName = "[B]"; break;
+            case CropGrade::C: gradeName = "[C]"; break;
+        }
+        return Item(gradeName + name, 1, finalPrice);
     }
 
-    harvested = true;
-    daysAfterHarvest = 0;
-
-    CropGrade grade = rollGrade();
-    int finalPrice = getGradePrice(grade);
-
-    // 등급 접두사를 이름에 붙여서 아이템 구분
-    std::string gradeName;
-    switch (grade) {
-        case CropGrade::S: gradeName = "[S]"; break;
-        case CropGrade::A: gradeName = "[A]"; break;
-        case CropGrade::B: gradeName = "[B]"; break;
-        case CropGrade::C: gradeName = "[C]"; break;
+    // 오염/시든 작물 수확
+    if (contaminated && !harvested) {
+        harvested = true;
+        return Item("[시든]" + name, 1, 1);
     }
 
-    return Item(gradeName + name, 1, finalPrice);
+    return Item();
 }
+
 
 CropGrade Crop::rollGrade() const {
     int roll = std::rand() % 100;
@@ -124,23 +140,21 @@ int Crop::getCurrentGrowth() const { return currentGrowth; }
 int Crop::getBasePrice() const { return basePrice; }
 int Crop::getUnlockLevel() const { return cropType.unlockLevel; }
 int Crop::getMaxPollution() const { return cropType.maxPollution; }
-int Crop::getShelfLife() const { return shelfLife; }
 bool Crop::isWatered() const { return watered; }
-CropGrade Crop::getGrade() const { return rollGrade(); }
+int Crop::getDaysWithoutWater() const { return daysWithoutWater; }
 const std::string& Crop::getTypeName() const { return cropType.name; }
 
 void Crop::save(std::ostream& out) const {
     out << id << ' ' << name << ' '
         << growthTime << ' ' << currentGrowth << ' '
         << basePrice << ' ' << watered << ' ' << harvested << ' '
-        << contaminated << ' ' << shelfLife << ' ' << daysAfterHarvest << '\n';
+        << contaminated << ' ' << daysWithoutWater << '\n';
 }
 
 void Crop::load(std::istream& in) {
     in >> id >> name >> growthTime >> currentGrowth >> basePrice
-       >> watered >> harvested >> contaminated >> shelfLife >> daysAfterHarvest;
+       >> watered >> harvested >> contaminated >> daysWithoutWater;
 
-    // CropData에서 타입 복원
     const CropType* ct = findCropType(name);
     if (ct != nullptr) {
         cropType = *ct;
@@ -149,4 +163,8 @@ void Crop::load(std::istream& in) {
     if (id >= nextId) {
         nextId = id + 1;
     }
+}
+
+int Crop::getHarvestExp() const {
+    return cropType.harvestExp;
 }

@@ -98,3 +98,7 @@ void Livestock::load(std::istream& in) {
         nextId = id + 1;
     }
 }
+
+void Livestock::kill() {
+    dead = true;
+}

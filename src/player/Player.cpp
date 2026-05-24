@@ -6,7 +6,9 @@
 #include <string>
 #include <vector>
 
-Player::Player() : level(1), exp(0), money(100), x(6), y(5) {}
+Player::Player() : level(1), exp(0), money(500), x(6), y(5) {
+    inventory.addItem(Item("형광무씨앗", 5, 12));
+};
 
 void Player::gainExp(int amount) {
     if (amount <= 0) {

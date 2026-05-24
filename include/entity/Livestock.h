@@ -25,6 +25,7 @@ public:
 
     bool isReadyToCollect() const;   // 생산품 수거 가능 여부
     bool isDead() const;             // 폐사 여부
+    void kill();                     // 전염병으로 폐사
     Item collect();                  // 생산품 수거
 
     void checkPollution(int currentPollution);  // 오염도 체크
@@ -38,6 +39,8 @@ public:
 
     void save(std::ostream& out) const override;
     void load(std::istream& in) override;
+   
+
 
 private:
     static int nextId;
