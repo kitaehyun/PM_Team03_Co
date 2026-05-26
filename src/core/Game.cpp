@@ -97,7 +97,7 @@ void Game::printMenu() const {
     std::cout << "[Farm]      p - purify | t - till | r - water | h - harvest | 1-9 - plant\n";
     std::cout << "[Livestock] b - build pen | c - collect product\n";
     std::cout << "[Market]    e - interact tile | x - crop/livestock shop | k - convert seed | v - sell item | u - upgrades\n";
-    std::cout << "[Other]     i - inventory | m - status | o - storage | n - next day | f - save | l - load | q/0 - quit\n";
+    std::cout << "[Other]     i - inventory | m - status | z - pollution | o - storage | n - next day | f - save | l - load | q/0 - quit\n";
 }
 
 void Game::processCommand(char command) {
@@ -130,8 +130,10 @@ void Game::processCommand(char command) {
 
     case 'p':
         if (region->purifyTile(player, player.getX(), player.getY())) {
+            const int purified = gameState.getPollutionSystem().purifyAt(player.getX(), player.getY(), 10);
             std::cout << "Purified this tile for 25 money. Pollution: "
-                      << region->getPollutionLevel() << "\n";
+                      << region->getPollutionLevel()
+                      << " | System purified: " << purified << "\n";
         } else {
             std::cout << "Cannot purify. Must be polluted tile (x) and have 25 money.\n";
         }
@@ -241,6 +243,27 @@ void Game::processCommand(char command) {
     case 'm':
         showFarmStatus();
         break;
+
+    case 'z': {
+        const PollutionSystem& pollution = gameState.getPollutionSystem();
+        std::cout << "=== Pollution System ===\n";
+        std::cout << "General: " << static_cast<int>(pollution.getGeneralPollutionValue())
+                  << " (" << pollution.getGeneralStageName() << ")\n";
+        std::cout << "Air: " << pollution.getAirPollution().getPollution().getValue()
+                  << " (" << pollution.getAirPollution().getPollution().stageName() << ")\n";
+        std::cout << "Water: " << pollution.getWaterPollution().getPollution().getValue()
+                  << " (" << pollution.getWaterPollution().getPollution().stageName() << ")\n";
+        std::cout << "Soil zones:\n";
+        for (const SoilPollution& zone : pollution.getSoilPollutionManager().getSoilPollutionSet()) {
+            const PollutionRect& rect = zone.getZone();
+            std::cout << "- Zone " << zone.getZoneId()
+                      << " pos(" << rect.x << "," << rect.y << ")"
+                      << " size(" << rect.width << "x" << rect.height << ")"
+                      << " value " << zone.getPollution().getValue()
+                      << " (" << zone.getPollution().stageName() << ")\n";
+        }
+        break;
+    }
 
     case 'f':
         std::filesystem::create_directories("saves");
@@ -988,7 +1011,10 @@ void Game::displayCurrentMap() const {
     std::cout << " | Slots: " << player.getInventory().getUsedSlots()
               << "/" << player.getInventory().getMaxSlots()
               << " | Money: " << player.getMoney()
-              << " | Pollution: " << currentRegion->getPollutionLevel() << "\n";
+              << " | Region Pollution: " << currentRegion->getPollutionLevel()
+              << " | Global Pollution: "
+              << static_cast<int>(gameState.getPollutionSystem().getGeneralPollutionValue())
+              << "\n";
 
     if (currentLocation == CurrentLocation::FarmBuilding) {
         const FarmRegion* farm = static_cast<const FarmRegion*>(currentRegion);
@@ -1057,6 +1083,9 @@ void Game::showFarmStatus() const {
               << "/" << player.getInventory().getMaxSlots() << "\n";
     std::cout << "Money: " << player.getMoney() << "\n";
     std::cout << "Pollution: " << region->getPollutionLevel() << "\n";
+    std::cout << "Global pollution: "
+              << static_cast<int>(gameState.getPollutionSystem().getGeneralPollutionValue())
+              << " (" << gameState.getPollutionSystem().getGeneralStageName() << ")\n";
 
     std::cout << "\n--- Crops (" << region->getCrops().size() << ") ---\n";
     if (region->getCrops().empty()) {

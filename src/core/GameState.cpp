@@ -12,9 +12,14 @@ GameState::GameState() = default;
 
 void GameState::update() {
     world.update();
+    pollutionSystem.dailyUpdate();
 
     int currentDay = timeManager.getCurrentDay();
     Region& region = world.getCurrentRegion();
+    const int generalPollution = static_cast<int>(pollutionSystem.getGeneralPollutionValue());
+    if (generalPollution > region.getPollutionLevel()) {
+        region.setPollutionLevel(generalPollution);
+    }
 
     // [TEST] 5의 배수 일차마다 오염도 10 상승. 추후 삭제 바람
     if (currentDay % 5 == 0) {
@@ -83,6 +88,9 @@ const TimeManager& GameState::getTimeManager() const {
 
 BuildingManager& GameState::getBuildingManager() { return buildingManager; }
 const BuildingManager& GameState::getBuildingManager() const { return buildingManager; }
+
+PollutionSystem& GameState::getPollutionSystem() { return pollutionSystem; }
+const PollutionSystem& GameState::getPollutionSystem() const { return pollutionSystem; }
 
 void GameState::save(std::ostream& out) const {
     out << "[TIME]\n";

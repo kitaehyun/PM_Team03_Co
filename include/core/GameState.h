@@ -3,6 +3,7 @@
 #include "core/TimeManager.h"
 #include "market/Marketplace.h"
 #include "player/Player.h"
+#include "pollution/PollutionSystem.h"
 #include "shop/Shop.h"
 #include "world/World.h"
 #include "entity/BuildingManager.h"
@@ -33,6 +34,8 @@ public:
 
     BuildingManager& getBuildingManager();
     const BuildingManager& getBuildingManager() const;
+    PollutionSystem& getPollutionSystem();
+    const PollutionSystem& getPollutionSystem() const;
     const std::string& getLastEvent() const;
 
     void save(std::ostream& out) const;
@@ -45,5 +48,6 @@ private:
     Shop shop;
     TimeManager timeManager;
     BuildingManager buildingManager;
+    PollutionSystem pollutionSystem;
     std::string lastEvent;
 };
