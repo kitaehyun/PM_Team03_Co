@@ -1,61 +1,91 @@
-# Team 03 Project
-All below content is for teammates.
-### DO NOT modify config files without saying anyting.
+# Apocalypse Farm Rebirth
 
-Current setup:
-- C++
-- SFML
-- CMake
-- Docker
-- Save file support
+Apocalypse Farm Rebirth is a console-based C++ farming, survival, and management simulation game. The player survives in a polluted world by managing crops, livestock, buildings, inventory, shops, markets, maps, and pollution recovery.
 
-## Build & Run
-Use following commands to build and run the project.
+## Core Features
 
-### Option 1: Use the probuilt Docker image
+- 3x3 world map with region movement and building entrances
+- Crop planting, watering, growth, pollution damage, grading, harvesting, and seed conversion
+- Livestock pens, livestock purchase, daily production, collection, and pollution damage
+- Player inventory with slot and stack management
+- Shop and marketplace systems for buying and selling items
+- Building upgrade system for residence, storage, barn, and farm
+- Console pollution system for air, water, soil zones, region pollution, and purification
+- Save/load support through plain text save files
+
+## How to Build
+
+From the project root:
+
 ```bash
-docker pull j00ny0un9/team_03_project:0.1.0
 bash scripts/build.sh
+```
+
+This runs CMake and creates the executable:
+
+```text
+build/main
+```
+
+## How to Run
+
+The required run script starts Docker first and launches the game inside the container:
+
+```bash
 bash scripts/run.sh
 ```
 
-### Option 2: Build the Docker image locally 
-Use this if the Docker image is not available or if docker/Dockerfile has been changed. 
+If the Docker image does not exist, `scripts/run.sh` automatically runs:
 
-Additionally, if you choose to use option 2, be sure each "*.sh" files' IMAGE name is changed properly.(All IMAGE name should be same.)
 ```bash
 bash docker/docker_build.sh
-bash scripts/build.sh
-bash scripts/run.sh
 ```
 
-## Code
-All the code is temporary. So, you don't have to follow the stucture of them.
+You can also build the Docker image manually:
 
-## github
-Don't use main branch as possible as you can.
-
-Basic workflow:
-If this is your first time,
 ```bash
-git clone https://github.com/2026-Spring-PM/Team_03.git
-```
-Before starting work:
-```bash
-git pull origin main
-```
-For new features, create a branch:
-```bash
-git checkout -b feature/your-feature-name
-```
-After editing code:
-```bash
-bash scripts/build.sh
-bash scripts/run.sh
-git status
-git add .
-git commit -m "Description"
-git push origin feature/your-feature-name
+bash docker/docker_build.sh
 ```
 
-Don't merge yourself's PR to main, at least one teammate should cheak if it works properly.
+## Controls
+
+- `w/a/s/d`: move
+- `p`: purify polluted tile
+- `t`: till soil
+- `1-9`: plant crop type
+- `r`: water crop
+- `h`: harvest crop
+- `b`: build livestock pen
+- `c`: collect livestock product
+- `e`: interact with shop or marketplace tile
+- `x`: open crop/livestock shop
+- `v`: sell item
+- `u`: building upgrade shop
+- `z`: show pollution status
+- `i`: inventory
+- `m`: status
+- `n`: next day
+- `f`: save
+- `l`: load
+- `q`: quit
+
+## Project Structure
+
+```text
+.
+├── assets/
+├── build/
+├── docker/
+│   ├── Dockerfile
+│   └── docker_build.sh
+├── docs/
+│   ├── code-report.md
+│   └── team-collaboration.md
+├── scripts/
+│   ├── build.sh
+│   └── run.sh
+├── src/
+├── .gitignore
+├── CMakeLists.txt
+└── README.md
+```

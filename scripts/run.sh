@@ -3,13 +3,16 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-EXECUTABLE="$PROJECT_ROOT/build/ApocalypseFarmRebirth"
+IMAGE_NAME="${IMAGE_NAME:-team03_final:latest}"
 
-if [[ ! -x "$EXECUTABLE" ]]; then
-    echo "Executable not found. Building first..."
-    bash "$SCRIPT_DIR/build.sh"
+if ! docker image inspect "$IMAGE_NAME" >/dev/null 2>&1; then
+    echo "Docker image '$IMAGE_NAME' not found. Building it first..."
+    bash "$PROJECT_ROOT/docker/docker_build.sh"
 fi
 
-mkdir -p "$PROJECT_ROOT/saves"
-cd "$PROJECT_ROOT"
-"$EXECUTABLE"
+docker run --rm -it \
+    --user "$(id -u):$(id -g)" \
+    -v "$PROJECT_ROOT":/app \
+    -w /app \
+    "$IMAGE_NAME" \
+    bash -lc "bash scripts/build.sh && mkdir -p saves && ./build/main"
