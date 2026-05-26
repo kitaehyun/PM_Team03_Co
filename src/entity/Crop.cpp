@@ -55,7 +55,7 @@ void Crop::interact(Player& player) {
     if (isHarvestable()) {
         Item item = harvest();
         player.getInventory().addItem(item);
-        player.gainExp(5);
+        player.gainExp(getHarvestExp());
     }
 }
 

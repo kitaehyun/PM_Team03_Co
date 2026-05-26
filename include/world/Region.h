@@ -17,6 +17,7 @@ public:
 
     Region();
     Region(const std::string& name);
+    Region(const std::string& name, int regionIndex);
     ~Region();
 
     Region(const Region& other);
@@ -29,6 +30,7 @@ public:
     bool isInside(int x, int y) const;
     char getTile(int x, int y) const;
     void setTile(int x, int y, char tile);
+    void initializeDefaultTiles(int regionIndex);
     bool canMoveTo(int x, int y) const;
     bool canPlantAt(int x, int y) const;
     bool canPlaceLivestockAt(int x, int y) const;
@@ -74,7 +76,9 @@ protected:
 
 private:
     static std::vector<std::string> createDefaultTiles();
+    static std::vector<std::string> createDefaultTilesForRegion(int regionIndex);
 
+    static int defaultRegionIndexForName(const std::string& name);
     std::string makePositionKey(int x, int y) const;
     void applyNamedTiles();
     void clearCrops();

@@ -3,6 +3,7 @@
 #include "core/TimeManager.h"
 #include "market/Marketplace.h"
 #include "player/Player.h"
+#include "shop/Shop.h"
 #include "world/World.h"
 #include "entity/BuildingManager.h"
 
@@ -24,6 +25,9 @@ public:
     Marketplace& getMarketplace();
     const Marketplace& getMarketplace() const;
 
+    Shop& getShop();
+    const Shop& getShop() const;
+
     TimeManager& getTimeManager();
     const TimeManager& getTimeManager() const;
 
@@ -38,6 +42,7 @@ private:
     Player player;
     World world;
     Marketplace marketplace;
+    Shop shop;
     TimeManager timeManager;
     BuildingManager buildingManager;
     std::string lastEvent;

@@ -25,31 +25,31 @@ int getRegionIndex(int gridX, int gridY) {
 }
 
 int getPreferredRegionIndexForName(const std::string& name) {
-    if (name == "North_West_Wastes" || name == "North_West_Field") {
+    if (name == "North_West_Ruins" || name == "North_West_Wastes" || name == "North_West_Field") {
         return 0;
     }
     if (name == "North_Field") {
         return 1;
     }
-    if (name == "North_East_Ruins" || name == "North_East_Field") {
+    if (name == "North_East_Clean_Field" || name == "North_East_Ruins" || name == "North_East_Field") {
         return 2;
     }
-    if (name == "West_Field") {
+    if (name == "West_Polluted_Field" || name == "West_Field") {
         return 3;
     }
     if (name == "Starting_Farm") {
         return 4;
     }
-    if (name == "East_Field") {
+    if (name == "East_Clear_Field" || name == "East_Field") {
         return 5;
     }
-    if (name == "South_West_Marsh" || name == "South_West_Field") {
+    if (name == "South_West_Wasteland" || name == "South_West_Marsh" || name == "South_West_Field") {
         return 6;
     }
-    if (name == "South_Field") {
+    if (name == "South_Farm_Field" || name == "South_Field") {
         return 7;
     }
-    if (name == "South_East_Basin" || name == "South_East_Field") {
+    if (name == "South_East_Industrial" || name == "South_East_Basin" || name == "South_East_Field") {
         return 8;
     }
 
@@ -149,6 +149,10 @@ void World::update() {
 }
 
 void World::save(std::ostream& out) const {
+    // World format:
+    // currentRegionIndex
+    // regionCount
+    // followed by regionCount Region::save() blocks in index order.
     out << currentRegionIndex << '\n';
     out << regions.size() << '\n';
     for (const Region& region : regions) {
@@ -210,14 +214,14 @@ void World::load(std::istream& in) {
 
 void World::initializeRegions() {
     regions.clear();
-    regions.emplace_back("North_West_Wastes");
-    regions.emplace_back("North_Field");
-    regions.emplace_back("North_East_Ruins");
-    regions.emplace_back("West_Field");
-    regions.emplace_back("Starting_Farm");
-    regions.emplace_back("East_Field");
-    regions.emplace_back("South_West_Marsh");
-    regions.emplace_back("South_Field");
-    regions.emplace_back("South_East_Basin");
+    regions.emplace_back("North_West_Ruins", 0);
+    regions.emplace_back("North_Field", 1);
+    regions.emplace_back("North_East_Clean_Field", 2);
+    regions.emplace_back("West_Polluted_Field", 3);
+    regions.emplace_back("Starting_Farm", 4);
+    regions.emplace_back("East_Clear_Field", 5);
+    regions.emplace_back("South_West_Wasteland", 6);
+    regions.emplace_back("South_Farm_Field", 7);
+    regions.emplace_back("South_East_Industrial", 8);
     currentRegionIndex = StartingRegionIndex;
 }

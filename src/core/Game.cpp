@@ -4,6 +4,7 @@
 #include "entity/CropData.h"
 #include "entity/Livestock.h"
 #include "entity/LivestockData.h"
+#include "item/ItemDatabase.h"
 #include "world/BarnRegion.h"
 #include "world/FarmRegion.h"
 #include "world/ResidenceRegion.h"
@@ -86,18 +87,17 @@ void Game::run() {
         }
 
         processCommand(static_cast<char>(std::tolower(static_cast<unsigned char>(command))));
-        std::cout << '\n';
+        std::cout << "\n";
     }
 }
 
 void Game::printMenu() const {
     std::cout << "=== Commands ===\n";
     std::cout << "[Move]      w/a/s/d - move\n";
-    std::cout << "[Farm]      p - purify | t - till | r - water | h - harvest\n";
-    std::cout << "[Plant]     1-9 - plant selected crop type\n";
+    std::cout << "[Farm]      p - purify | t - till | r - water | h - harvest | 1-9 - plant\n";
     std::cout << "[Livestock] b - build pen | c - collect product\n";
-    std::cout << "[Market]    x - shop | k - convert crop to seed | v - sell item | u - upgrade buildings\n";
-    std::cout << "[Other]     i - inventory | m - status | o - storage | e - next day | f - save | l - load | q/0 - quit\n";
+    std::cout << "[Market]    e - interact tile | x - crop/livestock shop | k - convert seed | v - sell item | u - upgrades\n";
+    std::cout << "[Other]     i - inventory | m - status | o - storage | n - next day | f - save | l - load | q/0 - quit\n";
 }
 
 void Game::processCommand(char command) {
@@ -196,6 +196,10 @@ void Game::processCommand(char command) {
         }
         break;
 
+    case 'e':
+        interact();
+        break;
+
     case 'x':
         buyFromShop();
         break;
@@ -212,11 +216,12 @@ void Game::processCommand(char command) {
         gameState.getBuildingManager().getStorage().interact(player);
         break;
 
-    case 'e':
+    case 'n':
         gameState.getTimeManager().nextDay();
         gameState.update();
         farmRegion->update();
         barnRegion->update();
+        gameState.getMarketplace().updateDailyPrices();
         std::cout << "A new day begins. Day "
                   << gameState.getTimeManager().getCurrentDay() << "\n";
         std::cout << "Current pollution: " << region->getPollutionLevel() << "\n";
@@ -255,7 +260,6 @@ void Game::processCommand(char command) {
         break;
 
     case 'q':
-        [[fallthrough]];
     case '0':
         running = false;
         std::cout << "Goodbye.\n";
@@ -264,6 +268,159 @@ void Game::processCommand(char command) {
     default:
         std::cout << "Unknown command.\n";
         break;
+    }
+}
+
+void Game::interact() {
+    const Player& player = gameState.getPlayer();
+    const Region& region = gameState.getWorld().getCurrentRegion();
+    const char tile = region.getTile(player.getX(), player.getY());
+
+    if (tile == 'S') {
+        openShop();
+        return;
+    }
+
+    if (tile == 'M') {
+        openMarketplace();
+        return;
+    }
+
+    std::cout << "There is nothing to interact with here.\n";
+}
+
+void Game::openShop() {
+    Player& player = gameState.getPlayer();
+    const ItemDatabase itemDatabase;
+    const auto& shopItems = gameState.getShop().getItems();
+
+    if (shopItems.empty()) {
+        std::cout << "The shop has nothing for sale.\n";
+        return;
+    }
+
+    gameState.getShop().printItems(player, itemDatabase);
+
+    int itemNumber = 0;
+    std::cout << "Item number (0 to cancel): ";
+    if (!(std::cin >> itemNumber)) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid item number.\n";
+        return;
+    }
+
+    if (itemNumber == 0) {
+        std::cout << "Cancelled purchase.\n";
+        return;
+    }
+
+    if (itemNumber < 1 || itemNumber > static_cast<int>(shopItems.size())) {
+        std::cout << "Invalid item number.\n";
+        return;
+    }
+
+    int quantity = 0;
+    std::cout << "Quantity: ";
+    if (!(std::cin >> quantity)) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid quantity.\n";
+        return;
+    }
+
+    const ShopItem& selectedItem = shopItems[static_cast<std::size_t>(itemNumber - 1)];
+    const ItemData* itemData = itemDatabase.findItem(selectedItem.itemId);
+    const std::string displayName = itemData == nullptr ? selectedItem.itemId : itemData->name;
+
+    if (gameState.getShop().buy(player, selectedItem.itemId, quantity, itemDatabase)) {
+        std::cout << "Bought " << quantity << " " << displayName << ".\n";
+    } else {
+        std::cout << "Could not buy " << displayName
+                  << ". Check level, money, quantity, and inventory space.\n";
+    }
+}
+
+void Game::openMarketplace() {
+    Player& player = gameState.getPlayer();
+    Marketplace& marketplace = gameState.getMarketplace();
+    const ItemDatabase itemDatabase;
+
+    std::vector<std::string> sellableItemIds;
+    for (const Item& item : player.getInventory().getSlots()) {
+        const std::string& itemId = item.getId();
+        if (!marketplace.canSell(itemId)) {
+            continue;
+        }
+
+        bool alreadyListed = false;
+        for (const std::string& listedId : sellableItemIds) {
+            if (listedId == itemId) {
+                alreadyListed = true;
+                break;
+            }
+        }
+
+        if (!alreadyListed) {
+            sellableItemIds.push_back(itemId);
+        }
+    }
+
+    if (sellableItemIds.empty()) {
+        marketplace.printSellableItems(player, itemDatabase);
+        return;
+    }
+
+    std::cout << "Marketplace sell list\n";
+    for (std::size_t i = 0; i < sellableItemIds.size(); ++i) {
+        const std::string& itemId = sellableItemIds[i];
+        const ItemData* itemData = itemDatabase.findItem(itemId);
+        const std::string displayName = itemData == nullptr ? itemId : itemData->name;
+        std::cout << (i + 1) << ". " << displayName
+                  << " [" << itemId << "]"
+                  << " owned: " << player.getInventory().getTotalQuantity(itemId)
+                  << " price: " << marketplace.getSellPrice(itemId) << "\n";
+    }
+
+    int itemNumber = 0;
+    std::cout << "Item number (0 to cancel): ";
+    if (!(std::cin >> itemNumber)) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid item number.\n";
+        return;
+    }
+
+    if (itemNumber == 0) {
+        std::cout << "Cancelled sale.\n";
+        return;
+    }
+
+    if (itemNumber < 1 || itemNumber > static_cast<int>(sellableItemIds.size())) {
+        std::cout << "Invalid item number.\n";
+        return;
+    }
+
+    int quantity = 0;
+    std::cout << "Quantity: ";
+    if (!(std::cin >> quantity)) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid quantity.\n";
+        return;
+    }
+
+    const std::string& selectedItemId = sellableItemIds[static_cast<std::size_t>(itemNumber - 1)];
+    const int price = marketplace.getSellPrice(selectedItemId);
+    const ItemData* itemData = itemDatabase.findItem(selectedItemId);
+    const std::string displayName = itemData == nullptr ? selectedItemId : itemData->name;
+
+    if (marketplace.sell(player, selectedItemId, quantity)) {
+        std::cout << "Sold " << quantity << " " << displayName
+                  << " for " << (price * quantity) << ".\n";
+    } else {
+        std::cout << "Could not sell " << displayName
+                  << ". Check quantity and market rules.\n";
     }
 }
 
@@ -309,21 +466,20 @@ void Game::plantCrop(int cropIndex) {
 
 void Game::sellItem() {
     Player& player = gameState.getPlayer();
-    const auto& itemMap = player.getInventory().getItemMap();
+    const auto& slots = player.getInventory().getSlots();
 
-    if (itemMap.empty()) {
+    if (slots.empty()) {
         std::cout << "Inventory is empty.\n";
         return;
     }
 
     std::cout << "=== Sell Items ===\n";
-    std::vector<std::string> itemNames;
-    int index = 1;
-    for (const auto& pair : itemMap) {
-        std::cout << index++ << ". " << pair.second.getName()
-                  << " x" << pair.second.getQuantity()
-                  << " (price: " << pair.second.getBasePrice() << " each)\n";
-        itemNames.push_back(pair.first);
+    for (std::size_t i = 0; i < slots.size(); ++i) {
+        const Item& item = slots[i];
+        std::cout << (i + 1) << ". " << item.getName()
+                  << " [" << item.getId() << "]"
+                  << " x" << item.getQuantity()
+                  << " (price: " << item.getBasePrice() << " each)\n";
     }
     std::cout << "0. Cancel\nChoose item number: ";
 
@@ -334,25 +490,18 @@ void Game::sellItem() {
         std::cout << "Cancelled.\n";
         return;
     }
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
     if (choice == 0) {
         std::cout << "Cancelled.\n";
         return;
     }
-    if (choice < 1 || choice > static_cast<int>(itemNames.size())) {
+    if (choice < 1 || choice > static_cast<int>(slots.size())) {
         std::cout << "Invalid choice.\n";
         return;
     }
 
-    const std::string& selectedName = itemNames[static_cast<std::size_t>(choice - 1)];
-    const Item* found = player.getInventory().findItem(selectedName);
-    if (found == nullptr) {
-        std::cout << "Item not found.\n";
-        return;
-    }
-
-    std::cout << "How many? (max " << found->getQuantity() << "): ";
+    const Item& selected = slots[static_cast<std::size_t>(choice - 1)];
+    std::cout << "How many? (max " << selected.getQuantity() << "): ";
     int quantity = 0;
     if (!(std::cin >> quantity) || quantity <= 0) {
         std::cin.clear();
@@ -360,19 +509,18 @@ void Game::sellItem() {
         std::cout << "Cancelled.\n";
         return;
     }
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
-    const int totalPrice = found->getBasePrice() * quantity;
-    if (gameState.getMarketplace().sell(player, selectedName, quantity)) {
-        std::cout << "Sold " << quantity << "x " << selectedName
-                  << " for " << totalPrice << " money.\n";
+    const int unitPrice = selected.getBasePrice();
+    if (gameState.getMarketplace().sell(player, selected.getId(), quantity)) {
+        std::cout << "Sold " << quantity << "x " << selected.getName()
+                  << " for " << unitPrice * quantity << " money.\n";
     } else {
         std::cout << "Could not sell. Check quantity.\n";
     }
 }
 
 void Game::buyFromShop() {
-    std::cout << "=== Shop ===\n";
+    std::cout << "=== Farm Shop ===\n";
     std::cout << "1. Buy Crop Seed/Seedling\n";
     std::cout << "2. Buy Livestock\n";
     std::cout << "0. Exit\nChoose: ";
@@ -384,7 +532,6 @@ void Game::buyFromShop() {
         std::cout << "Cancelled.\n";
         return;
     }
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
     if (choice == 1) {
         buyCropSeed();
@@ -427,7 +574,6 @@ void Game::buyCropSeed() {
         std::cout << "Cancelled.\n";
         return;
     }
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
     if (choice < 1 || choice > static_cast<int>(cropTypes.size())) {
         std::cout << "Invalid choice.\n";
@@ -453,7 +599,6 @@ void Game::buyCropSeed() {
         std::cout << "Cancelled.\n";
         return;
     }
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
     const int seedPrice = static_cast<int>(cropType.basePrice * 0.5);
     const int totalPrice = seedPrice * quantity;
@@ -463,7 +608,12 @@ void Game::buyCropSeed() {
     }
 
     const std::string seedName = cropType.name + cropType.seedType;
-    player.getInventory().addItem(Item(seedName, quantity, seedPrice));
+    if (!player.getInventory().addItem(Item(seedName, quantity, seedPrice))) {
+        player.earnMoney(totalPrice);
+        std::cout << "Not enough inventory space.\n";
+        return;
+    }
+
     std::cout << "Bought " << quantity << "x " << seedName
               << " for " << totalPrice << " money.\n";
 }
@@ -511,7 +661,6 @@ void Game::buyLivestock() {
         std::cout << "Cancelled.\n";
         return;
     }
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
     if (choice < 1 || choice > static_cast<int>(livestockTypes.size())) {
         std::cout << "Invalid choice.\n";
@@ -538,28 +687,24 @@ void Game::buyLivestock() {
 
 void Game::convertToSeed() {
     Player& player = gameState.getPlayer();
-    const auto& itemMap = player.getInventory().getItemMap();
-    std::vector<std::string> cropItemNames;
+    std::vector<Item> cropItems;
 
-    for (const auto& pair : itemMap) {
-        const std::string& itemName = pair.first;
+    for (const Item& item : player.getInventory().getSlots()) {
+        const std::string& itemName = item.getName();
         if (itemName.size() > 3 && itemName[0] == '[' && itemName[2] == ']') {
-            cropItemNames.push_back(itemName);
+            cropItems.push_back(item);
         }
     }
 
-    if (cropItemNames.empty()) {
+    if (cropItems.empty()) {
         std::cout << "No harvested crops in inventory to convert.\n";
         return;
     }
 
     std::cout << "=== Convert Crop to Seed/Seedling ===\n";
-    for (int i = 0; i < static_cast<int>(cropItemNames.size()); ++i) {
-        const std::string& itemName = cropItemNames[static_cast<std::size_t>(i)];
-        const Item* item = player.getInventory().findItem(itemName);
-        if (item == nullptr) continue;
-
-        const char grade = itemName[1];
+    for (int i = 0; i < static_cast<int>(cropItems.size()); ++i) {
+        const Item& item = cropItems[static_cast<std::size_t>(i)];
+        const char grade = item.getName()[1];
         int seedCount = 1;
         switch (grade) {
         case 'S': seedCount = 4; break;
@@ -569,12 +714,12 @@ void Game::convertToSeed() {
         default: break;
         }
 
-        const std::string cropName = itemName.substr(3);
+        const std::string cropName = item.getName().substr(3);
         const CropType* cropType = findCropType(cropName);
         const std::string seedName =
             cropType != nullptr ? cropType->name + cropType->seedType : cropName + " seed";
-        std::cout << (i + 1) << ". " << itemName
-                  << " x" << item->getQuantity()
+        std::cout << (i + 1) << ". " << item.getName()
+                  << " x" << item.getQuantity()
                   << " -> " << seedName << " x" << seedCount << " per crop\n";
     }
     std::cout << "0. Cancel\nChoose: ";
@@ -586,31 +731,23 @@ void Game::convertToSeed() {
         std::cout << "Cancelled.\n";
         return;
     }
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
-    if (choice < 1 || choice > static_cast<int>(cropItemNames.size())) {
+    if (choice < 1 || choice > static_cast<int>(cropItems.size())) {
         std::cout << "Invalid choice.\n";
         return;
     }
 
-    const std::string& selectedName = cropItemNames[static_cast<std::size_t>(choice - 1)];
-    const Item* selected = player.getInventory().findItem(selectedName);
-    if (selected == nullptr) {
-        std::cout << "Item not found.\n";
-        return;
-    }
-
-    std::cout << "How many? (max " << selected->getQuantity() << "): ";
+    const Item& selected = cropItems[static_cast<std::size_t>(choice - 1)];
+    std::cout << "How many? (max " << selected.getQuantity() << "): ";
     int quantity = 0;
-    if (!(std::cin >> quantity) || quantity <= 0 || quantity > selected->getQuantity()) {
+    if (!(std::cin >> quantity) || quantity <= 0 || quantity > selected.getQuantity()) {
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         std::cout << "Cancelled.\n";
         return;
     }
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
-    const char grade = selectedName[1];
+    const char grade = selected.getName()[1];
     int seedCount = 1;
     switch (grade) {
     case 'S': seedCount = 4; break;
@@ -620,7 +757,7 @@ void Game::convertToSeed() {
     default: break;
     }
 
-    const std::string cropName = selectedName.substr(3);
+    const std::string cropName = selected.getName().substr(3);
     const CropType* cropType = findCropType(cropName);
     if (cropType == nullptr) {
         std::cout << "Cannot find crop data.\n";
@@ -631,10 +768,14 @@ void Game::convertToSeed() {
     const int seedPrice = static_cast<int>(cropType->basePrice * 0.5);
     const int totalSeeds = seedCount * quantity;
 
-    player.getInventory().removeItem(selectedName, quantity);
-    player.getInventory().addItem(Item(seedName, totalSeeds, seedPrice));
+    player.getInventory().removeItem(selected.getId(), quantity);
+    if (!player.getInventory().addItem(Item(seedName, totalSeeds, seedPrice))) {
+        player.getInventory().addItem(selected);
+        std::cout << "Not enough inventory space.\n";
+        return;
+    }
 
-    std::cout << "Converted " << quantity << "x " << selectedName
+    std::cout << "Converted " << quantity << "x " << selected.getName()
               << " -> " << totalSeeds << "x " << seedName << ".\n";
 }
 
@@ -840,7 +981,12 @@ void Game::displayCurrentMap() const {
               << " | Location: " << locationName
               << " | Pos: (" << player.getX() << ", " << player.getY() << ")"
               << " | Lv: " << player.getLevel()
-              << " | EXP: " << player.getExp()
+              << " | EXP: " << player.getExp() << "/" << player.requiredExpForNextLevel();
+    if (player.isMaxLevel()) {
+        std::cout << " (MAX)";
+    }
+    std::cout << " | Slots: " << player.getInventory().getUsedSlots()
+              << "/" << player.getInventory().getMaxSlots()
               << " | Money: " << player.getMoney()
               << " | Pollution: " << currentRegion->getPollutionLevel() << "\n";
 
@@ -886,7 +1032,7 @@ void Game::displayCurrentMap() const {
     }
 
     std::cout << "Legend: @ player | . clean | = farm | x polluted | ~ water | # ruin\n";
-    std::cout << "        H home | S storage | M farm | B barn | E exit | L pen\n";
+    std::cout << "        H home | S storage/shop | M farm/market | B barn | E exit | L pen\n";
     std::cout << "        l livestock | A ready | X dead | + crop | o watered | * harvest | ! contaminated\n";
 }
 
@@ -906,7 +1052,9 @@ void Game::showFarmStatus() const {
               << " (" << world.getCurrentRegionName() << ")\n";
     std::cout << "Position: (" << player.getX() << ", " << player.getY() << ")\n";
     std::cout << "Level: " << player.getLevel() << "\n";
-    std::cout << "Exp: " << player.getExp() << "\n";
+    std::cout << "Exp: " << player.getExp() << "/" << player.requiredExpForNextLevel() << "\n";
+    std::cout << "Inventory slots: " << player.getInventory().getUsedSlots()
+              << "/" << player.getInventory().getMaxSlots() << "\n";
     std::cout << "Money: " << player.getMoney() << "\n";
     std::cout << "Pollution: " << region->getPollutionLevel() << "\n";
 

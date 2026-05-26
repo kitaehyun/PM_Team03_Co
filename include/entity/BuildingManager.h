@@ -82,7 +82,7 @@ private:
     
     // 레벨별 제공하는 인벤토리 최대 칸 수 (1레벨: 10칸, 2레벨: 20칸, 3레벨: 30칸)
     int slots[4] = { 0, 10, 20, 30 };
-    Inventory<Item> warehouse;
+    Inventory warehouse;
 
 public:
     // 고유 ID 202번, 이름 "Storage" 설정
@@ -263,7 +263,7 @@ public:
         if (warehouse.findItem(itemName) != nullptr) {
             return true;
         }
-        return warehouse.getUsedSlots() < static_cast<std::size_t>(getMaxSlots());
+        return warehouse.getUsedSlots() < getMaxSlots();
     }
 
     void printStoredItems() const {

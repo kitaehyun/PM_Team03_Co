@@ -4,15 +4,27 @@
 #include <map>
 #include <string>
 
+class ItemDatabase;
 class Player;
 class BuildingManager;
+
+struct MarketPrice {
+    int basePrice;
+    int currentPrice;
+    int minPrice;
+    int maxPrice;
+};
 
 class Marketplace {
 public:
     Marketplace();
 
     int getPrice(const std::string& itemName) const;
-    bool sell(Player& player, const std::string& itemName, int quantity);
+    int getSellPrice(const std::string& itemId) const;
+    bool canSell(const std::string& itemId) const;
+    bool sell(Player& player, const std::string& itemId, int quantity);
+    void printSellableItems(const Player& player, const ItemDatabase& db) const;
+    void updateDailyPrices();
 
     void printPrices() const;
 
@@ -23,5 +35,5 @@ public:
     void load(std::istream& in);
 
 private:
-    std::map<std::string, int> prices;
+    std::map<std::string, MarketPrice> prices;
 };

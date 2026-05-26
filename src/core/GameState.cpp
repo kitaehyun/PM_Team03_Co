@@ -65,6 +65,14 @@ const Marketplace& GameState::getMarketplace() const {
     return marketplace;
 }
 
+Shop& GameState::getShop() {
+    return shop;
+}
+
+const Shop& GameState::getShop() const {
+    return shop;
+}
+
 TimeManager& GameState::getTimeManager() {
     return timeManager;
 }
@@ -77,12 +85,19 @@ BuildingManager& GameState::getBuildingManager() { return buildingManager; }
 const BuildingManager& GameState::getBuildingManager() const { return buildingManager; }
 
 void GameState::save(std::ostream& out) const {
-    out << "[TIME]\n"; timeManager.save(out);
-    out << "[PLAYER]\n"; player.save(out);
-    out << "[WORLD]\n"; world.save(out);
-    out << "[MARKET]\n"; marketplace.save(out);
-    
-    out << "[BUILDING]\n"; // 💡 2. 세이브 세션 추가
+    out << "[TIME]\n";
+    timeManager.save(out);
+
+    out << "[PLAYER]\n";
+    player.save(out);
+
+    out << "[WORLD]\n";
+    world.save(out);
+
+    out << "[MARKET]\n";
+    marketplace.save(out);
+
+    out << "[BUILDING]\n";
     buildingManager.save(out);
 }
 
@@ -112,5 +127,11 @@ void GameState::load(std::istream& in) {
     in >> section;
     if (section == "[MARKET]") {
         marketplace.load(in);
+    }
+
+    if (in >> section) {
+        if (section == "[BUILDING]") {
+            buildingManager.load(in);
+        }
     }
 }

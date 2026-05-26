@@ -18,12 +18,17 @@ public:
     int getMoney() const;
     int getX() const;
     int getY() const;
+    int requiredExpForNextLevel() const;
+    bool isMaxLevel() const;
 
     void setPosition(int x, int y);
     void move(int dx, int dy);
 
-    Inventory<Item>& getInventory();
-    const Inventory<Item>& getInventory() const;
+    Inventory& getInventory();
+    const Inventory& getInventory() const;
+
+    int getInventoryCapacity() const;
+    void updateInventoryCapacity();
 
     void save(std::ostream& out) const;
     void load(std::istream& in);
@@ -34,5 +39,5 @@ private:
     int money;
     int x;
     int y;
-    Inventory<Item> inventory;
+    Inventory inventory;
 };
