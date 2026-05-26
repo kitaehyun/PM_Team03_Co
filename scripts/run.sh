@@ -27,6 +27,6 @@ xhost +local:docker > /dev/null 2>&1 || true
 
 docker run "${DOCKER_ARGS[@]}" \
   "$IMAGE_NAME" \
-  bash -c "chmod +x ./build/main && ./build/main"
+bash -c "chmod +x ./build/main && ./build/main"
 
 xhost -local:docker > /dev/null 2>&1 || true
