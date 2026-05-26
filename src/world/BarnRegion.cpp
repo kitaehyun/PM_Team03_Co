@@ -1,0 +1,122 @@
+#include "world/BarnRegion.h"
+#include "entity/Livestock.h"
+#include "entity/LivestockData.h"
+#include "player/Player.h"
+#include <iostream>
+
+BarnRegion::BarnRegion(BuildingManager& bm) 
+    : Region("Barn"), buildingManager(bm) {
+    tiles = createBarnTiles();
+}
+
+std::vector<std::string> BarnRegion::createBarnTiles() {
+    return {
+        "WWWWWWWWWWWWWWWWW",
+        "WCCCCCCCCCCCCCCEW",  // E = Exit portal
+        "WCCCCCCCCCCCCCCEW",
+        "WCCCCCCCCCCCCCCEW",
+        "WCCCCCCCCCCCCCCEW",
+        "WCCCCCCCCCCCCCCEW",
+        "WCCCCCCCCCCCCCCEW",
+        "WCCCCCCCCCCCCCCEW",
+        "WCCCCCCCCCCCCCCEW",
+        "WCCCCCCCCCCCCCCEW",
+        "WCCCCCCCCCCCCCCEW",
+        "WCCCCCCCCCCCCCCEW",
+        "WWWWWWWWWWWWWWWWW",
+    };
+}
+
+void BarnRegion::showAnimalMenu(Player& player, BuildingManager& buildingManager) {
+    Barn& barn = buildingManager.getBarn();
+    
+    while (true) {
+        std::cout << "\n========== BARN MENU ==========\n";
+        std::cout << "Animals: " << barn.getCurrentAnimalCount() 
+                  << "/" << barn.getMaxAnimals() << "\n\n";
+        
+        std::cout << "1. Buy Animal\n";
+        std::cout << "2. View Animals\n";
+        std::cout << "3. Collect Products\n";
+        std::cout << "0. Exit\n";
+        std::cout << "================================\n";
+        std::cout << "> ";
+        
+        int choice;
+        if (!(std::cin >> choice)) {
+            std::cin.clear();
+            std::cin.ignore(10000, '\n');
+            continue;
+        }
+        
+        if (choice == 0) break;
+        
+        if (choice == 1) {
+            // 동물 구매 메뉴
+            std::cout << "\n=== Available Animals ===\n";
+            const auto& types = getAllLivestockTypes();
+            for (size_t i = 0; i < types.size(); ++i) {
+                std::cout << (i+1) << ". " << types[i].name 
+                          << " - " << types[i].price << " Gold"
+                          << " (Unlock Lv." << types[i].unlockLevel << ")\n";
+            }
+            std::cout << "0. Cancel\n> ";
+            
+            int animalChoice;
+            std::cin >> animalChoice;
+            
+            if (animalChoice > 0 && animalChoice <= (int)types.size()) {
+                const LivestockType& type = types[animalChoice - 1];
+                
+                if (player.getLevel() < type.unlockLevel) {
+                    std::cout << "Requires level " << type.unlockLevel << "!\n";
+                } else if (player.getMoney() < type.price) {
+                    std::cout << "Not enough money!\n";
+                } else if (!barn.canAddAnimal()) {
+                    std::cout << "Barn is full! Upgrade barn first.\n";
+                } else {
+                    player.spendMoney(type.price);
+                    Livestock* newAnimal = new Livestock(type);
+                    barn.addAnimal(newAnimal);
+                    std::cout << "Purchased " << type.name << "!\n";
+                }
+            }
+            
+        } else if (choice == 2) {
+            // 동물 목록 보기
+            std::cout << "\n=== Your Animals ===\n";
+            const auto& animals = barn.getAnimals();
+            if (animals.empty()) {
+                std::cout << "No animals yet.\n";
+            } else {
+                for (size_t i = 0; i < animals.size(); ++i) {
+                    const Livestock* animal = animals[i];
+                    if (animal) {
+                        std::cout << (i+1) << ". " << animal->getName();
+                        if (animal->isDead()) {
+                            std::cout << " [DEAD]";
+                        } else if (animal->isReadyToCollect()) {
+                            std::cout << " [READY]";
+                        } else {
+                            std::cout << " (" << animal->getDaysSinceLastCollection() 
+                                      << "/" << animal->getProductionTime() << " days)";
+                        }
+                        std::cout << "\n";
+                    }
+                }
+            }
+            
+        } else if (choice == 3) {
+            // 생산품 수거
+            int collected = 0;
+            for (auto* animal : barn.getAnimals()) {
+                if (animal && animal->isReadyToCollect()) {
+                    Item product = animal->collect();
+                    player.getInventory().addItem(product);
+                    collected++;
+                }
+            }
+            std::cout << "Collected " << collected << " products!\n";
+        }
+    }
+}
