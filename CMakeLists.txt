@@ -1,30 +1,22 @@
 cmake_minimum_required(VERSION 3.16)
-
-project(FarmVillageSimulator)
+project(ApocalypseFarmRebirth)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+if(MSVC)
+    add_compile_options(/utf-8)
+    string(REPLACE "/Zi" "/Z7" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+    string(REPLACE "/Zi" "/Z7" CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG}")
+endif()
+
+include_directories(include)
+
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
-    src/*.cpp
+    "src/*.cpp"
 )
 
-add_executable(main ${SOURCES})
-
-target_include_directories(main PRIVATE src)
-
-target_link_libraries(main
-    sfml-graphics
-    sfml-window
-    sfml-system
-    sfml-audio
-)
-
-target_compile_options(main PRIVATE
-    -Wall
-    -Wextra
-)
-
-set_target_properties(main PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}
+add_executable(ApocalypseFarmRebirth
+    main.cpp
+    ${SOURCES}
 )
