@@ -1,32 +1,18 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
 
-IMAGE_NAME="j00ny0un9/team_03_project:0.1.0"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+IMAGE_NAME="${IMAGE_NAME:-team03_final:latest}"
 
-mkdir -p saves
-
-DOCKER_ARGS=(
-  --rm
-  -it
-  --user "$(id -u):$(id -g)"
-  -e DISPLAY="$DISPLAY"
-  -v /tmp/.X11-unix:/tmp/.X11-unix:rw
-  -v "$(pwd)":/app
-  -w /app
-)
-
-if [ -e /dev/dri ]; then
-  DOCKER_ARGS+=(--device /dev/dri:/dev/dri)
+if ! docker image inspect "$IMAGE_NAME" >/dev/null 2>&1; then
+    echo "Docker image '$IMAGE_NAME' not found. Building it first..."
+    bash "$PROJECT_ROOT/docker/docker_build.sh"
 fi
 
-if [ -e /dev/snd ]; then
-  DOCKER_ARGS+=(--device /dev/snd:/dev/snd)
-fi
-
-xhost +local:docker > /dev/null 2>&1 || true
-
-docker run "${DOCKER_ARGS[@]}" \
-  "$IMAGE_NAME" \
-  bash -c "chmod +x ./build/main && ./build/main"
-
-xhost -local:docker > /dev/null 2>&1 || true
+docker run --rm -it \
+    --user "$(id -u):$(id -g)" \
+    -v "$PROJECT_ROOT":/app \
+    -w /app \
+    "$IMAGE_NAME" \
+    bash -lc "bash scripts/build.sh && mkdir -p saves && ./build/main"

@@ -9,17 +9,6 @@ RUN apt-get update && apt-get install -y \
     make \
     ninja-build \
     git \
-    pkg-config \
-    gdb \
-    valgrind \
-    libsfml-dev \
-    libgl1-mesa-dev \
-    libx11-6 \
-    libxrandr2 \
-    libudev1 \
-    libopenal1 \
-    fonts-dejavu \
-    x11-apps \
     && rm -rf /var/lib/apt/lists/*
 
 ARG UID=1000

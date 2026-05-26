@@ -4,12 +4,24 @@ cmake-build-*/
 CMakeFiles/
 CMakeCache.txt
 Makefile
+cmake_install.cmake
 compile_commands.json
+
+# Compiled binaries
+ApocalypseFarmRebirth
+*.exe
+*.out
+*.o
+*.obj
 
 # Runtime save files
 saves/
 
 # OS / editor
 .DS_Store
+Thumbs.db
 .vscode/
 .idea/
+
+# Local scratch/export files
+all_code.txt
