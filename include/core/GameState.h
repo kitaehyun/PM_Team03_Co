@@ -7,6 +7,7 @@
 #include "entity/BuildingManager.h"
 
 #include <iosfwd>
+#include <string>
 
 class GameState {
 public:
@@ -28,6 +29,7 @@ public:
 
     BuildingManager& getBuildingManager();
     const BuildingManager& getBuildingManager() const;
+    const std::string& getLastEvent() const;
 
     void save(std::ostream& out) const;
     void load(std::istream& in);
@@ -38,4 +40,5 @@ private:
     Marketplace marketplace;
     TimeManager timeManager;
     BuildingManager buildingManager;
+    std::string lastEvent;
 };

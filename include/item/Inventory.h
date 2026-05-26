@@ -19,6 +19,9 @@ public:
 
     void save(std::ostream& out) const;
     void load(std::istream& in);
+    
+    const std::map<std::string, T>& getItemMap() const { return items; }
+
 
 private:
     std::map<std::string, T> items;

@@ -1,5 +1,9 @@
 #include "core/GameState.h"
+#include "world/Region.h"
+#include "world/World.h"
 
+#include <algorithm>
+#include <cstdlib>
 #include <istream>
 #include <ostream>
 #include <string>
@@ -8,6 +12,33 @@ GameState::GameState() = default;
 
 void GameState::update() {
     world.update();
+
+    int currentDay = timeManager.getCurrentDay();
+    Region& region = world.getCurrentRegion();
+
+    // [TEST] 5의 배수 일차마다 오염도 10 상승. 추후 삭제 바람
+    if (currentDay % 5 == 0) {
+        int newPollution = std::min(200, region.getPollutionLevel() + 10);
+        region.setPollutionLevel(newPollution);
+    }
+
+    // 랜덤 이벤트 (매일 각각 5% 확률)
+    int droughtRoll = std::rand() % 100;
+    int plagueRoll  = std::rand() % 100;
+
+    if (droughtRoll < 5) {
+        region.triggerDrought();
+        lastEvent = "[가뭄] 극심한 가뭄이 발생했습니다! 밭의 작물이 모두 시들었습니다.";
+    } else if (plagueRoll < 5) {
+        region.triggerPlague();
+        lastEvent = "[전염병] 전염병이 퍼졌습니다! 축사의 가축이 모두 폐사했습니다.";
+    } else {
+        lastEvent = "";
+    }
+}
+
+const std::string& GameState::getLastEvent() const {
+    return lastEvent;
 }
 
 Player& GameState::getPlayer() {
