@@ -2,8 +2,6 @@
 
 #include "entity/Crop.h"
 #include "entity/CropData.h"
-#include "entity/Livestock.h"
-#include "entity/LivestockData.h"
 #include "item/ItemDatabase.h"
 #include "world/BarnRegion.h"
 #include "world/FarmRegion.h"
@@ -98,8 +96,8 @@ void Game::printMenu() const {
     std::cout << "=== Commands ===\n";
     std::cout << "[Move]      w/a/s/d - move\n";
     std::cout << "[Farm]      p - purify | t - till | r - water | h - harvest | 1-9 - plant\n";
-    std::cout << "[Livestock] b - build pen | c - collect product\n";
-    std::cout << "[Market]    e - interact tile | x - crop/livestock shop | k - convert seed | v - sell item | u - upgrades\n";
+    std::cout << "[Barn]      b/c - animal menu (inside Barn)\n";
+    std::cout << "[Market]    e - interact tile | x - crop shop/Barn menu | k - convert seed | v - sell item | u - upgrades\n";
     std::cout << "[Other]     i - inventory | m - status | o - storage | n - next day | f - save | l - load | q/0 - quit\n";
 }
 
@@ -175,27 +173,11 @@ void Game::processCommand(char command) {
         break;
 
     case 'b':
-        if (region->buildLivestockPen(player, player.getX(), player.getY())) {
-            std::cout << "Built a livestock pen here for 100 money.\n";
-        } else {
-            std::cout << "Cannot build pen. Must be clean tile (.) and have 100 money.\n";
-        }
-        break;
-
     case 'c':
-        if (region->collectLivestockAt(player.getX(), player.getY(), player)) {
-            std::cout << "Collected product from livestock.\n";
+        if (currentLocation == CurrentLocation::BarnBuilding) {
+            barnRegion->showAnimalMenu(player, gameState.getBuildingManager());
         } else {
-            const Livestock* livestock = region->getLivestockAt(player.getX(), player.getY());
-            if (livestock == nullptr) {
-                std::cout << "No livestock here.\n";
-            } else if (livestock->isDead()) {
-                std::cout << "This livestock is dead.\n";
-            } else {
-                std::cout << "Not ready yet ("
-                          << livestock->getDaysSinceLastCollection()
-                          << "/" << livestock->getProductionTime() << " days).\n";
-            }
+            std::cout << "Livestock is managed in the Barn. Enter a Barn (B) to open the animal menu.\n";
         }
         break;
 
@@ -523,9 +505,11 @@ void Game::sellItem() {
 }
 
 void Game::buyFromShop() {
+    Player& player = gameState.getPlayer();
+
     std::cout << "=== Farm Shop ===\n";
     std::cout << "1. Buy Crop Seed/Seedling\n";
-    std::cout << "2. Buy Livestock\n";
+    std::cout << "2. Barn Animal Menu\n";
     std::cout << "0. Exit\nChoose: ";
 
     int choice = 0;
@@ -539,7 +523,11 @@ void Game::buyFromShop() {
     if (choice == 1) {
         buyCropSeed();
     } else if (choice == 2) {
-        buyLivestock();
+        if (currentLocation == CurrentLocation::BarnBuilding) {
+            barnRegion->showAnimalMenu(player, gameState.getBuildingManager());
+        } else {
+            std::cout << "Animal purchases are only available inside the Barn.\n";
+        }
     } else {
         std::cout << "Exited shop.\n";
     }
@@ -619,73 +607,6 @@ void Game::buyCropSeed() {
 
     std::cout << "Bought " << quantity << "x " << seedName
               << " for " << totalPrice << " money.\n";
-}
-
-void Game::buyLivestock() {
-    Player& player = gameState.getPlayer();
-    Region* region = currentLocation == CurrentLocation::BarnBuilding
-                         ? static_cast<Region*>(barnRegion)
-                         : &gameState.getWorld().getCurrentRegion();
-    const auto& livestockTypes = getAllLivestockTypes();
-
-    if (region->getTile(player.getX(), player.getY()) != 'L') {
-        std::cout << "You must stand on a livestock pen (L) to buy livestock.\n";
-        return;
-    }
-    if (region->hasLivestockAt(player.getX(), player.getY())) {
-        std::cout << "This pen already has livestock.\n";
-        return;
-    }
-
-    std::cout << "=== Available Livestock ===\n";
-    for (int i = 0; i < static_cast<int>(livestockTypes.size()); ++i) {
-        const LivestockType& type = livestockTypes[static_cast<std::size_t>(i)];
-        const bool locked = player.getLevel() < type.unlockLevel;
-        const bool polluted = region->getPollutionLevel() > type.maxPollution;
-
-        std::cout << (i + 1) << ". " << type.name
-                  << " | Price: " << type.price
-                  << " | Product: " << type.product
-                  << " (every " << type.productionTime << " days)"
-                  << " | Max pollution: " << type.maxPollution;
-        if (locked) {
-            std::cout << " [LOCKED: Lv." << type.unlockLevel << " required]";
-        } else if (polluted) {
-            std::cout << " [CANNOT SURVIVE: pollution too high]";
-        }
-        std::cout << "\n";
-    }
-    std::cout << "0. Cancel\nChoose: ";
-
-    int choice = 0;
-    if (!(std::cin >> choice) || choice == 0) {
-        std::cin.clear();
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-        std::cout << "Cancelled.\n";
-        return;
-    }
-
-    if (choice < 1 || choice > static_cast<int>(livestockTypes.size())) {
-        std::cout << "Invalid choice.\n";
-        return;
-    }
-
-    const LivestockType& type = livestockTypes[static_cast<std::size_t>(choice - 1)];
-    if (player.getLevel() < type.unlockLevel) {
-        std::cout << type.name << " is locked. Required level: " << type.unlockLevel << "\n";
-        return;
-    }
-    if (region->getPollutionLevel() > type.maxPollution) {
-        std::cout << type.name << " cannot survive here. Pollution too high.\n";
-        return;
-    }
-    if (!player.spendMoney(type.price)) {
-        std::cout << "Not enough money. Need " << type.price << " money.\n";
-        return;
-    }
-
-    region->placeLivestockAt(player.getX(), player.getY(), new Livestock(type));
-    std::cout << "Bought " << type.name << " for " << type.price << " money.\n";
 }
 
 void Game::convertToSeed() {
@@ -1011,12 +932,6 @@ void Game::displayCurrentMap() const {
                 continue;
             }
 
-            const Livestock* livestock = currentRegion->getLivestockAt(x, y);
-            if (livestock != nullptr) {
-                std::cout << (livestock->isDead() ? 'X' : (livestock->isReadyToCollect() ? 'A' : 'l'));
-                continue;
-            }
-
             const Crop* crop = currentRegion->getCropAt(x, y);
             if (crop != nullptr) {
                 if (crop->isContaminated()) {
@@ -1035,8 +950,8 @@ void Game::displayCurrentMap() const {
     }
 
     std::cout << "Legend: @ player | . clean | = farm plot | x polluted | ~ water | # ruin | T teleport\n";
-    std::cout << "        S shop | M marketplace | H residence | K storage | G greenhouse | B barn | E exit | L pen\n";
-    std::cout << "        l livestock | A ready | X dead | + crop | o watered | * harvest | ! contaminated\n";
+    std::cout << "        S shop | M marketplace | H residence | K storage | G greenhouse | B barn | E exit\n";
+    std::cout << "        + crop | o watered | * harvest | ! contaminated\n";
 }
 
 void Game::showFarmStatus() const {
@@ -1078,21 +993,11 @@ void Game::showFarmStatus() const {
         }
     }
 
-    std::cout << "\n--- Livestock (" << region->getLivestocks().size() << ") ---\n";
-    if (region->getLivestocks().empty()) {
-        std::cout << "No livestock.\n";
-    } else {
-        for (const auto& pair : region->getLivestocks()) {
-            const Livestock* livestock = pair.second;
-            if (livestock == nullptr) continue;
-            std::cout << "- [" << pair.first << "] " << livestock->getName()
-                      << " | Product: " << livestock->getProductName()
-                      << " | Progress: " << livestock->getDaysSinceLastCollection()
-                      << "/" << livestock->getProductionTime()
-                      << (livestock->isDead() ? " [DEAD]" : "")
-                      << (livestock->isReadyToCollect() ? " [READY]" : "")
-                      << "\n";
-        }
+    if (currentLocation == CurrentLocation::BarnBuilding) {
+        const Barn& barn = gameState.getBuildingManager().getBarn();
+        std::cout << "\n--- Barn Animals ---\n";
+        std::cout << "Animals: " << barn.getCurrentAnimalCount()
+                  << "/" << barn.getMaxAnimals() << "\n";
     }
 
     std::cout << "\n--- Inventory ---\n";

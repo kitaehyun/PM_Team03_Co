@@ -33,7 +33,6 @@ private:
     void sellItem();                 // 아이템 판매
     void buyFromShop();
     void buyCropSeed();
-    void buyLivestock();
     void convertToSeed();  // 작물 → 씨앗/모종 변환
 
 
