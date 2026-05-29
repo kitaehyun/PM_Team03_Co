@@ -5,14 +5,7 @@
 
 #include <iostream>
 
-Shop::Shop() {
-    addItem({"potato_seed", 10, 1});
-    addItem({"carrot_seed", 20, 2});
-    addItem({"purifier_core", 100, 3});
-    addItem({"wood_plank", 30, 1});
-    addItem({"metal_part", 60, 2});
-    addItem({"baby_chicken", 120, 3});
-}
+Shop::Shop() = default;
 
 void Shop::addItem(const ShopItem& item) {
     items.push_back(item);

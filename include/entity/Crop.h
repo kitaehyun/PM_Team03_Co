@@ -13,6 +13,10 @@ enum class CropGrade {
 };
 
 struct CropType {
+    std::string cropId;
+    std::string seedItemId;
+    std::string productItemId;
+    std::string witheredItemId;
     std::string name;
     int unlockLevel;
     int maxPollution;

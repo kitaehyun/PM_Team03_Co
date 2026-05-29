@@ -1,10 +1,36 @@
 #include "entity/Crop.h"
 #include "entity/CropData.h"
+#include "item/ItemDatabase.h"
 #include "player/Player.h"
 
 #include <cstdlib>
 #include <istream>
 #include <ostream>
+#include <string>
+
+namespace {
+std::string gradeLabel(CropGrade grade) {
+    switch (grade) {
+    case CropGrade::S: return "[S]";
+    case CropGrade::A: return "[A]";
+    case CropGrade::B: return "[B]";
+    case CropGrade::C: return "[C]";
+    }
+
+    return "";
+}
+
+std::string gradeSuffix(CropGrade grade) {
+    switch (grade) {
+    case CropGrade::S: return "_s";
+    case CropGrade::A: return "_a";
+    case CropGrade::B: return "_b";
+    case CropGrade::C: return "_c";
+    }
+
+    return "";
+}
+}
 
 int Crop::nextId = 1;
 
@@ -88,27 +114,27 @@ bool Crop::isWithered() const {
 }
 
 Item Crop::harvest() {
+    const ItemDatabase itemDatabase;
+
     // 정상 수확
     if (isHarvestable()) {
         harvested = true;
 
         CropGrade grade = rollGrade();
         int finalPrice = getGradePrice(grade);
-
-        std::string gradeName;
-        switch (grade) {
-            case CropGrade::S: gradeName = "[S]"; break;
-            case CropGrade::A: gradeName = "[A]"; break;
-            case CropGrade::B: gradeName = "[B]"; break;
-            case CropGrade::C: gradeName = "[C]"; break;
-        }
-        return Item(gradeName + name, 1, finalPrice);
+        const ItemData* itemData = itemDatabase.findItem(cropType.productItemId);
+        const std::string displayName = gradeLabel(grade) + (itemData == nullptr ? name : itemData->name);
+        const int maxStack = itemData == nullptr ? 10 : itemData->maxStack;
+        return Item(cropType.productItemId + gradeSuffix(grade), displayName, 1, finalPrice, maxStack);
     }
 
     // 오염/시든 작물 수확
     if (contaminated && !harvested) {
         harvested = true;
-        return Item("[시든]" + name, 1, 1);
+        const ItemData* itemData = itemDatabase.findItem(cropType.witheredItemId);
+        const std::string displayName = itemData == nullptr ? "[시든]" + name : itemData->name;
+        const int maxStack = itemData == nullptr ? 10 : itemData->maxStack;
+        return Item(cropType.witheredItemId, displayName, 1, 1, maxStack);
     }
 
     return Item();

@@ -18,6 +18,36 @@
 namespace {
 constexpr const char* SaveFilePath = "saves/save.txt";
 
+bool getHarvestGrade(const Item& item, char& grade) {
+    const std::string& id = item.getId();
+    if (id.size() < 3 || id[id.size() - 2] != '_') {
+        return false;
+    }
+
+    grade = static_cast<char>(std::toupper(static_cast<unsigned char>(id.back())));
+    return grade == 'S' || grade == 'A' || grade == 'B' || grade == 'C';
+}
+
+std::string getBaseProductItemId(const Item& item) {
+    char grade = '\0';
+    if (!getHarvestGrade(item, grade)) {
+        return "";
+    }
+
+    const std::string& id = item.getId();
+    return id.substr(0, id.size() - 2);
+}
+
+int getSeedCountForGrade(char grade) {
+    switch (grade) {
+    case 'S': return 4;
+    case 'A': return 3;
+    case 'B': return 2;
+    case 'C': return 1;
+    default: return 0;
+    }
+}
+
 bool getPortalDirection(int x, int y, Direction& direction) {
     if (x == 8 && y == 0) {
         direction = Direction::North;
@@ -97,7 +127,7 @@ void Game::printMenu() const {
     std::cout << "[Move]      w/a/s/d - move\n";
     std::cout << "[Farm]      p - purify | t - till | r - water | h - harvest | 1-9 - plant\n";
     std::cout << "[Barn]      b/c - animal menu (inside Barn)\n";
-    std::cout << "[Market]    e - interact tile | x - crop shop/Barn menu | k - convert seed | v - sell item | u - upgrades\n";
+    std::cout << "[Market]    e - interact tile | x - crop shop | k - convert seed | v - sell item | u - upgrades\n";
     std::cout << "[Other]     i - inventory | m - status | o - storage | n - next day | f - save | l - load | q/0 - quit\n";
 }
 
@@ -334,7 +364,7 @@ void Game::openMarketplace() {
     std::vector<std::string> sellableItemIds;
     for (const Item& item : player.getInventory().getSlots()) {
         const std::string& itemId = item.getId();
-        if (!marketplace.canSell(itemId)) {
+        if (!marketplace.canSell(itemId) && item.getBasePrice() <= 0) {
             continue;
         }
 
@@ -359,12 +389,17 @@ void Game::openMarketplace() {
     std::cout << "Marketplace sell list\n";
     for (std::size_t i = 0; i < sellableItemIds.size(); ++i) {
         const std::string& itemId = sellableItemIds[i];
+        const Item* item = player.getInventory().findItem(itemId);
         const ItemData* itemData = itemDatabase.findItem(itemId);
-        const std::string displayName = itemData == nullptr ? itemId : itemData->name;
+        const std::string displayName = itemData == nullptr ? (item == nullptr ? itemId : item->getName()) : itemData->name;
+        int price = marketplace.getSellPrice(itemId);
+        if (price <= 0 && item != nullptr) {
+            price = item->getBasePrice();
+        }
         std::cout << (i + 1) << ". " << displayName
                   << " [" << itemId << "]"
                   << " owned: " << player.getInventory().getTotalQuantity(itemId)
-                  << " price: " << marketplace.getSellPrice(itemId) << "\n";
+                  << " price: " << price << "\n";
     }
 
     int itemNumber = 0;
@@ -396,9 +431,14 @@ void Game::openMarketplace() {
     }
 
     const std::string& selectedItemId = sellableItemIds[static_cast<std::size_t>(itemNumber - 1)];
-    const int price = marketplace.getSellPrice(selectedItemId);
+    const Item* selectedItem = player.getInventory().findItem(selectedItemId);
+    int price = marketplace.getSellPrice(selectedItemId);
+    if (price <= 0 && selectedItem != nullptr) {
+        price = selectedItem->getBasePrice();
+    }
     const ItemData* itemData = itemDatabase.findItem(selectedItemId);
-    const std::string displayName = itemData == nullptr ? selectedItemId : itemData->name;
+    const std::string displayName =
+        itemData == nullptr ? (selectedItem == nullptr ? selectedItemId : selectedItem->getName()) : itemData->name;
 
     if (marketplace.sell(player, selectedItemId, quantity)) {
         std::cout << "Sold " << quantity << " " << displayName
@@ -434,17 +474,22 @@ void Game::plantCrop(int cropIndex) {
         return;
     }
 
-    const std::string seedName = cropType.name + cropType.seedType;
-    if (!player.getInventory().hasItem(seedName, 1)) {
+    const ItemDatabase itemDatabase;
+    const ItemData* seedData = itemDatabase.findItem(cropType.seedItemId);
+    const std::string seedName = seedData == nullptr ? cropType.seedItemId : seedData->name;
+    const int seedPrice = seedData == nullptr ? static_cast<int>(cropType.basePrice * 0.5) : seedData->baseBuyPrice;
+    const int seedMaxStack = seedData == nullptr ? 10 : seedData->maxStack;
+
+    if (!player.getInventory().hasItem(cropType.seedItemId, 1)) {
         std::cout << seedName << " not found in inventory. Buy it from the shop first.\n";
         return;
     }
 
-    player.getInventory().removeItem(seedName, 1);
+    player.getInventory().removeItem(cropType.seedItemId, 1);
     if (region->plantCropAt(player.getX(), player.getY(), new Crop(cropType))) {
         std::cout << "Planted " << cropType.name << " here. (" << seedName << " used)\n";
     } else {
-        player.getInventory().addItem(Item(seedName, 1, static_cast<int>(cropType.basePrice * 0.5)));
+        player.getInventory().addItem(Item(cropType.seedItemId, seedName, 1, seedPrice, seedMaxStack));
         std::cout << "Cannot plant here. Need empty farm plot (=).\n";
     }
 }
@@ -505,11 +550,8 @@ void Game::sellItem() {
 }
 
 void Game::buyFromShop() {
-    Player& player = gameState.getPlayer();
-
     std::cout << "=== Farm Shop ===\n";
     std::cout << "1. Buy Crop Seed/Seedling\n";
-    std::cout << "2. Barn Animal Menu\n";
     std::cout << "0. Exit\nChoose: ";
 
     int choice = 0;
@@ -522,12 +564,6 @@ void Game::buyFromShop() {
 
     if (choice == 1) {
         buyCropSeed();
-    } else if (choice == 2) {
-        if (currentLocation == CurrentLocation::BarnBuilding) {
-            barnRegion->showAnimalMenu(player, gameState.getBuildingManager());
-        } else {
-            std::cout << "Animal purchases are only available inside the Barn.\n";
-        }
     } else {
         std::cout << "Exited shop.\n";
     }
@@ -543,9 +579,12 @@ void Game::buyCropSeed() {
         const CropType& cropType = cropTypes[static_cast<std::size_t>(i)];
         const bool locked = player.getLevel() < cropType.unlockLevel;
         const bool polluted = region.getPollutionLevel() > cropType.maxPollution;
-        const int seedPrice = static_cast<int>(cropType.basePrice * 0.5);
+        const ItemDatabase itemDatabase;
+        const ItemData* seedData = itemDatabase.findItem(cropType.seedItemId);
+        const int seedPrice = seedData == nullptr ? static_cast<int>(cropType.basePrice * 0.5) : seedData->baseBuyPrice;
+        const std::string seedName = seedData == nullptr ? cropType.name + cropType.seedType : seedData->name;
 
-        std::cout << (i + 1) << ". " << cropType.name
+        std::cout << (i + 1) << ". " << seedName
                   << " | Price: " << seedPrice
                   << " | Growth: " << cropType.growthTime << " days"
                   << " | Max pollution: " << cropType.maxPollution;
@@ -591,15 +630,18 @@ void Game::buyCropSeed() {
         return;
     }
 
-    const int seedPrice = static_cast<int>(cropType.basePrice * 0.5);
+    const ItemDatabase itemDatabase;
+    const ItemData* seedData = itemDatabase.findItem(cropType.seedItemId);
+    const std::string seedName = seedData == nullptr ? cropType.name + cropType.seedType : seedData->name;
+    const int seedPrice = seedData == nullptr ? static_cast<int>(cropType.basePrice * 0.5) : seedData->baseBuyPrice;
+    const int seedMaxStack = seedData == nullptr ? 10 : seedData->maxStack;
     const int totalPrice = seedPrice * quantity;
     if (!player.spendMoney(totalPrice)) {
         std::cout << "Not enough money. Need " << totalPrice << " money.\n";
         return;
     }
 
-    const std::string seedName = cropType.name + cropType.seedType;
-    if (!player.getInventory().addItem(Item(seedName, quantity, seedPrice))) {
+    if (!player.getInventory().addItem(Item(cropType.seedItemId, seedName, quantity, seedPrice, seedMaxStack))) {
         player.earnMoney(totalPrice);
         std::cout << "Not enough inventory space.\n";
         return;
@@ -611,11 +653,12 @@ void Game::buyCropSeed() {
 
 void Game::convertToSeed() {
     Player& player = gameState.getPlayer();
+    const ItemDatabase itemDatabase;
     std::vector<Item> cropItems;
 
     for (const Item& item : player.getInventory().getSlots()) {
-        const std::string& itemName = item.getName();
-        if (itemName.size() > 3 && itemName[0] == '[' && itemName[2] == ']') {
+        const std::string productItemId = getBaseProductItemId(item);
+        if (!productItemId.empty() && findCropTypeByProductItemId(productItemId) != nullptr) {
             cropItems.push_back(item);
         }
     }
@@ -628,20 +671,13 @@ void Game::convertToSeed() {
     std::cout << "=== Convert Crop to Seed/Seedling ===\n";
     for (int i = 0; i < static_cast<int>(cropItems.size()); ++i) {
         const Item& item = cropItems[static_cast<std::size_t>(i)];
-        const char grade = item.getName()[1];
-        int seedCount = 1;
-        switch (grade) {
-        case 'S': seedCount = 4; break;
-        case 'A': seedCount = 3; break;
-        case 'B': seedCount = 2; break;
-        case 'C': seedCount = 1; break;
-        default: break;
-        }
-
-        const std::string cropName = item.getName().substr(3);
-        const CropType* cropType = findCropType(cropName);
+        char grade = '\0';
+        getHarvestGrade(item, grade);
+        const int seedCount = getSeedCountForGrade(grade);
+        const CropType* cropType = findCropTypeByProductItemId(getBaseProductItemId(item));
+        const ItemData* seedData = cropType == nullptr ? nullptr : itemDatabase.findItem(cropType->seedItemId);
         const std::string seedName =
-            cropType != nullptr ? cropType->name + cropType->seedType : cropName + " seed";
+            seedData != nullptr ? seedData->name : (cropType != nullptr ? cropType->seedItemId : "unknown seed");
         std::cout << (i + 1) << ". " << item.getName()
                   << " x" << item.getQuantity()
                   << " -> " << seedName << " x" << seedCount << " per crop\n";
@@ -671,30 +707,26 @@ void Game::convertToSeed() {
         return;
     }
 
-    const char grade = selected.getName()[1];
-    int seedCount = 1;
-    switch (grade) {
-    case 'S': seedCount = 4; break;
-    case 'A': seedCount = 3; break;
-    case 'B': seedCount = 2; break;
-    case 'C': seedCount = 1; break;
-    default: break;
-    }
-
-    const std::string cropName = selected.getName().substr(3);
-    const CropType* cropType = findCropType(cropName);
+    char grade = '\0';
+    getHarvestGrade(selected, grade);
+    const int seedCount = getSeedCountForGrade(grade);
+    const CropType* cropType = findCropTypeByProductItemId(getBaseProductItemId(selected));
     if (cropType == nullptr) {
         std::cout << "Cannot find crop data.\n";
         return;
     }
 
-    const std::string seedName = cropType->name + cropType->seedType;
-    const int seedPrice = static_cast<int>(cropType->basePrice * 0.5);
+    const ItemData* seedData = itemDatabase.findItem(cropType->seedItemId);
+    const std::string seedName = seedData == nullptr ? cropType->seedItemId : seedData->name;
+    const int seedPrice = seedData == nullptr ? static_cast<int>(cropType->basePrice * 0.5) : seedData->baseBuyPrice;
+    const int seedMaxStack = seedData == nullptr ? 10 : seedData->maxStack;
     const int totalSeeds = seedCount * quantity;
 
     player.getInventory().removeItem(selected.getId(), quantity);
-    if (!player.getInventory().addItem(Item(seedName, totalSeeds, seedPrice))) {
-        player.getInventory().addItem(selected);
+    if (!player.getInventory().addItem(Item(cropType->seedItemId, seedName, totalSeeds, seedPrice, seedMaxStack))) {
+        Item rollback = selected;
+        rollback.setQuantity(quantity);
+        player.getInventory().addItem(rollback);
         std::cout << "Not enough inventory space.\n";
         return;
     }

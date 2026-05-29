@@ -23,7 +23,7 @@ int clampLevel(int level) {
 
 Player::Player() : level(1), exp(0), money(500), x(6), y(5) {
     updateInventoryCapacity();
-    inventory.addItem(Item("형광무씨앗", 5, 12));
+    inventory.addItem(Item("fluorescent_radish_seed", "형광무씨앗", 5, 12, 10));
 }
 
 void Player::gainExp(int amount) {
