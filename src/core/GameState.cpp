@@ -30,7 +30,7 @@ void GameState::update() {
         region.triggerDrought();
         lastEvent = "[가뭄] 극심한 가뭄이 발생했습니다! 밭의 작물이 모두 시들었습니다.";
     } else if (plagueRoll < 5) {
-        region.triggerPlague();
+        buildingManager.getBarn().triggerPlague();
         lastEvent = "[전염병] 전염병이 퍼졌습니다! 축사의 가축이 모두 폐사했습니다.";
     } else {
         lastEvent = "";

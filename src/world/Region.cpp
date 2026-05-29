@@ -64,13 +64,6 @@ void Region::update() {
             pair.second->checkPollution(pollutionLevel);
         }
     }
-
-    for (auto& pair : livestocks) {
-        if (pair.second != nullptr) {
-            pair.second->update();
-            pair.second->checkPollution(pollutionLevel);
-        }
-    }
 }
 
 void Region::removeHarvestedCrops() {

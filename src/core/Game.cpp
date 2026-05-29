@@ -205,7 +205,7 @@ void Game::processCommand(char command) {
         gameState.getTimeManager().nextDay();
         gameState.update();
         farmRegion->update();
-        barnRegion->update();
+        gameState.getBuildingManager().getBarn().update();
         gameState.getMarketplace().updateDailyPrices();
         std::cout << "A new day begins. Day "
                   << gameState.getTimeManager().getCurrentDay() << "\n";

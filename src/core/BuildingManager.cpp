@@ -38,10 +38,18 @@ void BuildingManager::load(std::istream& in) {
 // ==========================================
 
 void Barn::update() {
-    // 모든 가축 업데이트 (하루 경과)
+    // Barn::animals is the official livestock store; advance only these animals.
     for (auto* animal : animals) {
         if (animal != nullptr) {
             animal->update();
+        }
+    }
+}
+
+void Barn::triggerPlague() {
+    for (auto* animal : animals) {
+        if (animal != nullptr && !animal->isDead()) {
+            animal->kill();
         }
     }
 }

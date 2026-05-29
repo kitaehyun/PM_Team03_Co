@@ -340,6 +340,7 @@ public:
     std::vector<Livestock*>& getAnimals() { return animals; }
     const std::vector<Livestock*>& getAnimals() const { return animals; }
     
+    void triggerPlague();
     void clearAnimals();
     
     void setLevel(int lvl) { level = lvl; }
