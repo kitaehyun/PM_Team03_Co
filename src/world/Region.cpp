@@ -19,21 +19,21 @@ Region::Region()
     : name("Unnamed_Region"),
       tiles(createDefaultTiles()),
       pollutionLevel(80) {
-    applyNamedTiles();
+    applyNamedTiles(defaultRegionIndexForName(name));
 }
 
 Region::Region(const std::string& name)
     : name(name),
       tiles(createDefaultTilesForRegion(defaultRegionIndexForName(name))),
       pollutionLevel(80) {
-    applyNamedTiles();
+    applyNamedTiles(defaultRegionIndexForName(name));
 }
 
 Region::Region(const std::string& name, int regionIndex)
     : name(name),
       tiles(createDefaultTilesForRegion(regionIndex)),
       pollutionLevel(80) {
-    applyNamedTiles();
+    applyNamedTiles(regionIndex);
 }
 
 Region::~Region() {
@@ -114,7 +114,7 @@ void Region::setTile(int x, int y, char tile) {
 
 void Region::initializeDefaultTiles(int regionIndex) {
     tiles = createDefaultTilesForRegion(regionIndex);
-    applyNamedTiles();
+    applyNamedTiles(regionIndex);
 }
 
 bool Region::canMoveTo(int x, int y) const {
@@ -381,7 +381,7 @@ void Region::load(std::istream& in) {
     if (marker != "[REGION]") {
         name = marker;
         tiles = createDefaultTilesForRegion(defaultRegionIndexForName(name));
-        applyNamedTiles();
+        applyNamedTiles(defaultRegionIndexForName(name));
 
         std::size_t oldCropCount = 0;
         in >> oldCropCount;
@@ -444,7 +444,7 @@ void Region::load(std::istream& in) {
 
     if (!loadedValidTiles) {
         tiles = createDefaultTilesForRegion(defaultRegionIndexForName(name));
-        applyNamedTiles();
+        applyNamedTiles(defaultRegionIndexForName(name));
     }
 
     in >> marker;
@@ -504,39 +504,39 @@ std::vector<std::string> Region::createDefaultTilesForRegion(int regionIndex) {
             "CCCCCPPPCRRCCCCCC",
             "CCRRCCCCCCCCPPCCC",
             "CRRRCCCPPPCCCCCCC",
-            "CCCCCCCCRRCCCCPCC",
-            "CCPCCCCCCCRRCCCCC",
-            "CCCCCCCCPCCCCCCCC",
+            "CCCCCCFFRRCCCCPCC",
+            "CCPCCCCFCCRRCCCCC",
+            "CCCCCCCCFCCCCCCCC",
         };
     case 1:
         return {
             "CCCCCCCCCCCCCCCCC",
-            "CCCFFFFCCCCCCCCCC",
-            "CCFFFFFFCCCCCCCCC",
-            "CCCFFFFCCCCPPCCCC",
+            "CCCCFFCCCCCCCCCCC",
+            "CCCFFFCCCCCCCCCCC",
+            "CCCCFFCCCCPPCCCCC",
             "CCCCCCCCCCPPCCCCC",
-            "CCFFFCCCCCCCCCCCC",
-            "CFFFFFCCCCCCCFFFC",
-            "CCFFFCCCCCCCCFFCC",
+            "CCCFFCCCCCCCCCCCC",
+            "CCCFFFCCCCCCCCFCC",
+            "CCCCFFCCCCCCCCCCC",
             "CCCCCCCCPPCCCCCCC",
             "CCCCCCCCPPCCCCCCC",
-            "CCCCCFFFFFCCCCCCC",
-            "CCCCCCFFFCCCCCCCC",
+            "CCCCCCCFFCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
             "CCCCCCCCCCCCCCCCC",
         };
     case 2:
         return {
             "CCCCCCCCCCCCCCCCC",
             "CCCCCCCCCCCCCCCCC",
-            "CCCCCFFFFFCCCCCCC",
-            "CCCCFFFFFFFCCCCCC",
-            "CCCCCFFFFFCCCCCCC",
-            "CCCCCCCCCCCCCCCCC",
-            "CCCCCCCCCCCCCCCCC",
-            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCFFFCCCCCCCC",
             "CCCCCCCFFFCCCCCCC",
-            "CCCCCCFFFFFCCCCCC",
-            "CCCCCCCFFFCCCCCCC",
+            "CCCCCCFFFCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCCCCCCCCCCC",
+            "CCCCCCCCFCCCCCCCC",
+            "CCCCCCCFFCCCCCCCC",
+            "CCCCCCCCFCCCCCCCC",
             "CCCCCCCCCCCCCCCCC",
             "CCCCCCCCCCCCCCCCC",
         };
@@ -544,12 +544,12 @@ std::vector<std::string> Region::createDefaultTilesForRegion(int regionIndex) {
         return {
             "CCCCPPPPPPPPCCCCC",
             "CCCPPPPPPPPPPPCCC",
-            "CCPPPPCCCCPPPPCCC",
+            "CCPPPPCCFFPPPPCCC",
             "CPPPCCCCCCCPPPCCC",
             "CCPPCCRRRCCPPPPCC",
             "CCPPCCCCCCPPPPCCC",
             "CPPPPPCCCCPPPPPPC",
-            "CCPPPPCCCCCCPPCCC",
+            "CCPPPFFCCCCCPPCCC",
             "CCCPPPPPCCCPPPCCC",
             "CCCCPPPPPPPPPCCCC",
             "CCCCCCPPPPCCCCCCC",
@@ -560,30 +560,30 @@ std::vector<std::string> Region::createDefaultTilesForRegion(int regionIndex) {
         return {
             "CCCCCCCCCCCCCCCCC",
             "CCCCCCCCCCCCCCCCC",
-            "CCFFFFCCCCCCFFFFC",
-            "CCFFFFCCCCCCFFFFC",
+            "CCCFFFCCCCCCCCFCC",
+            "CCCFFFCCCCCCCCFCC",
             "CCCCCCCCCCCCCCCCC",
             "CCCCCCCFFFCCCCCCC",
             "CCCCCCCCCCCCCCCCC",
             "CCCCCCCFFFCCCCCCC",
             "CCCCCCCCCCCCCCCCC",
-            "CCFFFFCCCCCCFFFFC",
-            "CCFFFFCCCCCCFFFFC",
+            "CCCFFFCCCCCCCCFCC",
+            "CCCCCCCCFFCCCCCCC",
             "CCCCCCCCCCCCCCCCC",
             "CCCCCCCCCCCCCCCCC",
         };
     case 5:
         return {
             "CCCCCCCCCCCCCCCCC",
-            "CCCCCCCCCCCCCFFCC",
-            "CCCCCCCCCCCCFFFFC",
-            "CCCCCCCCCCCCCFFCC",
+            "CCCCCCCCCCCCCFCCC",
+            "CCCCCCCCCCCCFFCCC",
+            "CCCCCCCCCCCCCFCCC",
             "CCCCPPCCCCCCCCCCC",
             "CCCCPPCCCCCCCCCCC",
             "CCCCCCCCCCCCCCCCF",
-            "CCCCCCCCCCFFFFCCC",
-            "CCCCCCCCCFFFFFFCC",
-            "CCCCCCCCCCFFFFCCC",
+            "CCCCCCCCCCCFFCCCC",
+            "CCCCCCCCCCFFFCCCC",
+            "CCCCCCCCCCCCFCCCC",
             "CCRRCCCCCCCCCCCCC",
             "CCCCCCCCCCCCCCCCC",
             "CCCCCCCCCCCCCCCCC",
@@ -595,9 +595,9 @@ std::vector<std::string> Region::createDefaultTilesForRegion(int regionIndex) {
             "CPPPPRRPPPPPPPPCC",
             "CPPPPRRPPCCCCPPCC",
             "CCPPPPPPCCCCPPCCC",
-            "CCPPCCCCCCCCPPCCC",
+            "CCPPCCFFCCCCPPCCC",
             "CPPPCCCCRRCCCCPPC",
-            "CCPPCCCCRRCCCCCCC",
+            "CCPPCCFFRRCCCCCCC",
             "CCPPPPPPPPPPCCCCC",
             "CCCCPPPPPPPPPPCCC",
             "CCCCCCPPPPPPPCCCC",
@@ -607,26 +607,26 @@ std::vector<std::string> Region::createDefaultTilesForRegion(int regionIndex) {
     case 7:
         return {
             "CCCCCCCCCCCCCCCCC",
-            "CCFFFFFCCCFFFFFCC",
-            "CCFFFFFCCCFFFFFCC",
-            "CCFFFFFCCCFFFFFCC",
+            "CCCCFFCCCCCFFCCCC",
+            "CCCCFFCCCCCFFCCCC",
+            "CCCCFFCCCCCFFCCCC",
             "CCCCCCCCCCCCCCCCC",
-            "CCCFFFFFCCCFFFFCC",
-            "CFFFFFCCCCCFFFFFC",
-            "CCCFFFFFCCCFFFFCC",
+            "CCCCFFCCCCCFFCCCC",
+            "CCCCFFCCCCCFFCCCC",
+            "CCCCFFCCCCCFFCCCC",
             "CCCCCCCCCCCCCCCCC",
-            "CCFFFFCCCCCCFFFCC",
-            "CCFFFFCCCCCCFFFCC",
+            "CCCCFFCCCCCCCCCCC",
+            "CCCCFFCCCCCCCCCCC",
             "CCCCCCCCCCCCCCCCC",
             "CCCCCCCCCCCCCCCCC",
         };
     case 8:
         return {
             "CCCCCCRRCCCCCCCCC",
-            "CCCCCRRRRRCCCCCCC",
+            "CCCCCRRRRRCCFFCCC",
             "CCCPPPCRRRCPPPCCC",
             "CCCPPPCCCCCPPPCCC",
-            "CCCCCCRCCCRCCCCCC",
+            "CCCCCCRCCCRCCFFCC",
             "CCRRCCCCCCCCCRRCC",
             "CPPPCCCRRRCCCPPPC",
             "CCCCCCCCRCCCCCCCC",
@@ -651,24 +651,44 @@ int Region::defaultRegionIndexForName(const std::string& name) {
     if (name == "South_West_Wasteland" || name == "South_West_Marsh" || name == "South_West_Field") return 6;
     if (name == "South_Farm_Field" || name == "South_Field") return 7;
     if (name == "South_East_Industrial" || name == "South_East_Basin" || name == "South_East_Field") return 8;
-    return 4;
+    return -1;
 }
 
 std::string Region::makePositionKey(int x, int y) const {
     return std::to_string(x) + "," + std::to_string(y);
 }
 
-void Region::applyNamedTiles() {
-    if (name != "Starting_Farm") {
-        return;
+void Region::applyNamedTiles(int regionIndex) {
+    switch (regionIndex) {
+    case 0:
+        setTile(8, 6, 'B');
+        break;
+    case 2:
+        setTile(8, 6, 'G');
+        break;
+    case 3:
+        setTile(8, 6, 'G');
+        break;
+    case 4:
+        setTile(5, 6, 'S');
+        setTile(6, 6, 'K');
+        setTile(8, 6, 'H');
+        setTile(10, 6, 'G');
+        setTile(11, 6, 'M');
+        setTile(8, 8, 'B');
+        break;
+    case 5:
+        setTile(8, 6, 'B');
+        break;
+    case 6:
+        setTile(8, 6, 'B');
+        break;
+    case 8:
+        setTile(8, 6, 'G');
+        break;
+    default:
+        break;
     }
-
-    setTile(5, 6, 'S');
-    setTile(6, 6, 'K');
-    setTile(8, 6, 'H');
-    setTile(10, 6, 'G');
-    setTile(11, 6, 'M');
-    setTile(8, 8, 'B');
 }
 
 void Region::clearCrops() {

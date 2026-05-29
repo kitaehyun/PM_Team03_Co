@@ -80,7 +80,7 @@ private:
 
     static int defaultRegionIndexForName(const std::string& name);
     std::string makePositionKey(int x, int y) const;
-    void applyNamedTiles();
+    void applyNamedTiles(int regionIndex);
     void clearCrops();
     void clearLivestocks();
     void copyFrom(const Region& other);
