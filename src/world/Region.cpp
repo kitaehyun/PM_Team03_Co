@@ -183,18 +183,21 @@ bool Region::harvestCropAt(int x, int y, Player& player) {
         return false;
     }
 
-    Item harvestedItem = crop->harvest();
+    Item harvestedItem = crop->createHarvestItem();
     if (harvestedItem.getQuantity() > 0) {
         if (!player.getInventory().canAddItem(harvestedItem)) {
             return false;
         }
 
-        player.getInventory().addItem(harvestedItem);
+        if (!player.getInventory().addItem(harvestedItem)) {
+            return false;
+        }
         if (!crop->isContaminated()) {
             player.gainExp(crop->getHarvestExp());
         }
     }
 
+    crop->markHarvested();
     delete crop;
     crops.erase(found);
     return true;

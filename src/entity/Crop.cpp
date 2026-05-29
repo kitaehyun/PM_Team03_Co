@@ -114,12 +114,19 @@ bool Crop::isWithered() const {
 }
 
 Item Crop::harvest() {
+    Item harvestedItem = createHarvestItem();
+    if (harvestedItem.getQuantity() > 0) {
+        markHarvested();
+    }
+
+    return harvestedItem;
+}
+
+Item Crop::createHarvestItem() const {
     const ItemDatabase itemDatabase;
 
     // 정상 수확
     if (isHarvestable()) {
-        harvested = true;
-
         CropGrade grade = rollGrade();
         int finalPrice = getGradePrice(grade);
         const ItemData* itemData = itemDatabase.findItem(cropType.productItemId);
@@ -130,7 +137,6 @@ Item Crop::harvest() {
 
     // 오염/시든 작물 수확
     if (contaminated && !harvested) {
-        harvested = true;
         const ItemData* itemData = itemDatabase.findItem(cropType.witheredItemId);
         const std::string displayName = itemData == nullptr ? "[시든]" + name : itemData->name;
         const int maxStack = itemData == nullptr ? 10 : itemData->maxStack;
@@ -138,6 +144,10 @@ Item Crop::harvest() {
     }
 
     return Item();
+}
+
+void Crop::markHarvested() {
+    harvested = true;
 }
 
 

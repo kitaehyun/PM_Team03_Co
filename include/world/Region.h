@@ -41,7 +41,7 @@ public:
     bool hasCropAt(int x, int y) const;
     virtual bool plantCropAt(int x, int y, Crop* crop);
     bool waterCropAt(int x, int y);
-    bool harvestCropAt(int x, int y, Player& player);
+    virtual bool harvestCropAt(int x, int y, Player& player);
     void triggerDrought();
 
     // 가축 관련

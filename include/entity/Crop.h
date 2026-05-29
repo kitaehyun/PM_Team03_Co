@@ -47,6 +47,8 @@ public:
     bool isWithered() const;
 
     Item harvest();
+    Item createHarvestItem() const;
+    void markHarvested();
     void checkPollution(int currentPollution);
 
     int getGrowthTime() const;
