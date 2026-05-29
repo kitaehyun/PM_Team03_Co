@@ -19,7 +19,6 @@ private:
     void printMenu() const;
     void processCommand(char command);
     void interact();
-    void openShop();
     void openMarketplace();
     void movePlayer(int dx, int dy);
     void checkPortal(Direction direction);
@@ -33,6 +32,7 @@ private:
     void sellItem();                 // 아이템 판매
     void buyFromShop();
     void buyCropSeed();
+    void buyGeneralItems();
     void convertToSeed();  // 작물 → 씨앗/모종 변환
 
 
