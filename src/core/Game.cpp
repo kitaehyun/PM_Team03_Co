@@ -265,7 +265,7 @@ void Game::processCommand(char command) {
 
     case 'f':
         std::filesystem::create_directories("saves");
-        if (saveManager.saveGame(gameState, SaveFilePath)) {
+        if (saveManager.saveGame(gameState, *farmRegion, SaveFilePath)) {
             std::cout << "Game saved to " << SaveFilePath << ".\n";
         } else {
             std::cout << "Failed to save game.\n";
@@ -273,7 +273,8 @@ void Game::processCommand(char command) {
         break;
 
     case 'l':
-        if (saveManager.loadGame(gameState, SaveFilePath)) {
+        if (saveManager.loadGame(gameState, *farmRegion, SaveFilePath)) {
+            currentLocation = CurrentLocation::MainWorld;
             std::cout << "Game loaded from " << SaveFilePath << ".\n";
         } else {
             std::cout << "Failed to load game. Save file may be missing or outdated.\n";

@@ -86,7 +86,9 @@ private:
 
 public:
     // 고유 ID 202번, 이름 "Storage" 설정
-    Storage() : Entity(202, "Storage") {}
+    Storage() : Entity(202, "Storage") {
+        warehouse.setMaxSlots(getMaxSlots());
+    }
 
     void update() override {}
 
@@ -124,14 +126,44 @@ public:
             }
 
             if (choice == 1) {
+                const auto& inventorySlots = player.getInventory().getSlots();
+                if (inventorySlots.empty()) {
+                    std::cout << "Inventory is empty.\n";
+                    continue;
+                }
 
-                std::string itemName;
+                std::cout << "\n=== Your Inventory ===\n";
+                for (std::size_t i = 0; i < inventorySlots.size(); ++i) {
+                    const Item& item = inventorySlots[i];
+                    std::cout << (i + 1) << ". " << item.getName()
+                              << " [" << item.getId() << "]"
+                              << " x" << item.getQuantity()
+                              << "/" << item.getMaxStack() << "\n";
+                }
+                std::cout << "0. Cancel\n";
+                std::cout << "Item number: ";
+
+                int itemNumber;
+                if (!(std::cin >> itemNumber)) {
+                    std::cin.clear();
+                    std::cin.ignore(10000, '\n');
+                    std::cout << "Invalid item number.\n";
+                    continue;
+                }
+
+                if (itemNumber == 0) {
+                    continue;
+                }
+
+                if (itemNumber < 1 || itemNumber > static_cast<int>(inventorySlots.size())) {
+                    std::cout << "Invalid item number.\n";
+                    continue;
+                }
+
+                const Item& selected = inventorySlots[static_cast<std::size_t>(itemNumber - 1)];
                 int quantity;
 
-                std::cout << "Item Name: ";
-                std::cin >> itemName;
-
-                std::cout << "Quantity: ";
+                std::cout << "Quantity (max " << selected.getQuantity() << "): ";
 
                 if (!(std::cin >> quantity)) {
                     std::cin.clear();
@@ -140,7 +172,7 @@ public:
                     continue;
                 }
 
-                if (deposit(player, itemName, quantity)) {
+                if (deposit(player, selected.getId(), quantity)) {
                     std::cout << "Deposit success.\n";
                 }
                 else {
@@ -149,17 +181,52 @@ public:
             }
 
             else if (choice == 2) {
+                const auto& storedSlots = warehouse.getSlots();
+                if (storedSlots.empty()) {
+                    std::cout << "Storage is empty.\n";
+                    continue;
+                }
 
-                std::string itemName;
+                std::cout << "\n=== Stored Items ===\n";
+                for (std::size_t i = 0; i < storedSlots.size(); ++i) {
+                    const Item& item = storedSlots[i];
+                    std::cout << (i + 1) << ". " << item.getName()
+                              << " [" << item.getId() << "]"
+                              << " x" << item.getQuantity()
+                              << "/" << item.getMaxStack() << "\n";
+                }
+                std::cout << "0. Cancel\n";
+                std::cout << "Item number: ";
+
+                int itemNumber;
+                if (!(std::cin >> itemNumber)) {
+                    std::cin.clear();
+                    std::cin.ignore(10000, '\n');
+                    std::cout << "Invalid item number.\n";
+                    continue;
+                }
+
+                if (itemNumber == 0) {
+                    continue;
+                }
+
+                if (itemNumber < 1 || itemNumber > static_cast<int>(storedSlots.size())) {
+                    std::cout << "Invalid item number.\n";
+                    continue;
+                }
+
+                const Item& selected = storedSlots[static_cast<std::size_t>(itemNumber - 1)];
                 int quantity;
 
-                std::cout << "Item Name: ";
-                std::cin >> itemName;
+                std::cout << "Quantity (max " << selected.getQuantity() << "): ";
+                if (!(std::cin >> quantity)) {
+                    std::cin.clear();
+                    std::cin.ignore(10000, '\n');
+                    std::cout << "Invalid quantity.\n";
+                    continue;
+                }
 
-                std::cout << "Quantity: ";
-                std::cin >> quantity;
-
-                if (withdraw(player, itemName, quantity)) {
+                if (withdraw(player, selected.getId(), quantity)) {
                     std::cout << "Withdraw success.\n";
                 }
                 else {
@@ -182,6 +249,7 @@ public:
     void load(std::istream& in) override {
         in >> level;
         warehouse.load(in);
+        warehouse.setMaxSlots(getMaxSlots());
     }
 
     int getLevel() const { return level; }
@@ -193,11 +261,19 @@ public:
     
 
 
-    void setLevel(int lvl) { level = lvl; }
-    void upgrade() { if (level < 3) level++; }
+    void setLevel(int lvl) {
+        level = lvl;
+        warehouse.setMaxSlots(getMaxSlots());
+    }
+    void upgrade() {
+        if (level < 3) {
+            level++;
+            warehouse.setMaxSlots(getMaxSlots());
+        }
+    }
 
     bool deposit(Player& player,
-             const std::string& itemName,
+             const std::string& itemId,
              int quantity)
     {
         if (quantity <= 0)
@@ -205,44 +281,43 @@ public:
 
         auto& inv = player.getInventory();
 
-        if (!inv.hasItem(itemName, quantity))
+        if (!inv.hasItem(itemId, quantity))
             return false;
 
-        Item* src = inv.findItem(itemName);
+        Item* src = inv.findItem(itemId);
 
         if (src == nullptr)
             return false;
-
-    // 새로운 종류 아이템이면 슬롯 체크
-        if (warehouse.findItem(itemName) == nullptr &&
-            warehouse.getUsedSlots() >= getMaxSlots())
-        {
-            return false;
-        }
 
         Item moved = *src;
 
         moved.setQuantity(quantity);
 
-        if (!inv.removeItem(itemName, quantity))
+        if (!warehouse.canAddItem(moved))
             return false;
 
-        warehouse.addItem(moved);
+        if (!inv.removeItem(itemId, quantity))
+            return false;
+
+        if (!warehouse.addItem(moved)) {
+            inv.addItem(moved);
+            return false;
+        }
 
         return true;
     }
 
     bool withdraw(Player& player,
-              const std::string& itemName,
+              const std::string& itemId,
               int quantity)
     {
         if (quantity <= 0)
             return false;
 
-        if (!warehouse.hasItem(itemName, quantity))
+        if (!warehouse.hasItem(itemId, quantity))
             return false;
 
-        Item* src = warehouse.findItem(itemName);
+        Item* src = warehouse.findItem(itemId);
 
         if (src == nullptr)
             return false;
@@ -251,16 +326,22 @@ public:
 
         moved.setQuantity(quantity);
 
-        if (!warehouse.removeItem(itemName, quantity))
+        if (!player.getInventory().canAddItem(moved))
             return false;
 
-        player.getInventory().addItem(moved);
+        if (!warehouse.removeItem(itemId, quantity))
+            return false;
+
+        if (!player.getInventory().addItem(moved)) {
+            warehouse.addItem(moved);
+            return false;
+        }
 
         return true;
     }
 
-    bool canStoreNewItem(const std::string& itemName) const {
-        if (warehouse.findItem(itemName) != nullptr) {
+    bool canStoreNewItem(const std::string& itemId) const {
+        if (warehouse.findItem(itemId) != nullptr) {
             return true;
         }
         return warehouse.getUsedSlots() < getMaxSlots();

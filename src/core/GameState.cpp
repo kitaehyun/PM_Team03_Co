@@ -85,6 +85,10 @@ BuildingManager& GameState::getBuildingManager() { return buildingManager; }
 const BuildingManager& GameState::getBuildingManager() const { return buildingManager; }
 
 void GameState::save(std::ostream& out) const {
+    save(out, nullptr);
+}
+
+void GameState::save(std::ostream& out, const Region* farmRegion) const {
     out << "[TIME]\n";
     timeManager.save(out);
 
@@ -99,11 +103,19 @@ void GameState::save(std::ostream& out) const {
 
     out << "[BUILDING]\n";
     buildingManager.save(out);
+
+    if (farmRegion != nullptr) {
+        out << "[FARM_REGION]\n";
+        farmRegion->save(out);
+    }
 }
 
 
-
 void GameState::load(std::istream& in) {
+    load(in, nullptr);
+}
+
+void GameState::load(std::istream& in, Region* farmRegion) {
     std::string section;
 
     in >> section;
@@ -119,9 +131,6 @@ void GameState::load(std::istream& in) {
     in >> section;
     if (section == "[WORLD]") {
         world.load(in);
-        if (in && !world.getCurrentRegion().canMoveTo(player.getX(), player.getY())) {
-            player.setPosition(8, 6);
-        }
     }
 
     in >> section;
@@ -134,4 +143,18 @@ void GameState::load(std::istream& in) {
             buildingManager.load(in);
         }
     }
+
+    if (in >> section) {
+        if (section == "[FARM_REGION]") {
+            if (farmRegion != nullptr) {
+                farmRegion->load(in);
+            } else {
+                Region skippedFarmRegion;
+                skippedFarmRegion.load(in);
+            }
+        }
+    }
+
+    world.setCurrentRegionIndex(4);
+    player.setPosition(8, 6);
 }

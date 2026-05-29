@@ -24,6 +24,7 @@ public:
     std::string getCurrentRegionName() const;
     std::string getRegionName(int index) const;
     int getCurrentRegionIndex() const;
+    void setCurrentRegionIndex(int index);
 
     int getAdjacentRegionIndex(Direction direction) const;
     bool canMoveRegion(Direction direction) const;

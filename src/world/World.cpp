@@ -85,6 +85,14 @@ int World::getCurrentRegionIndex() const {
     return currentRegionIndex;
 }
 
+void World::setCurrentRegionIndex(int index) {
+    if (index >= 0 && index < static_cast<int>(regions.size())) {
+        currentRegionIndex = index;
+    } else {
+        currentRegionIndex = StartingRegionIndex;
+    }
+}
+
 int World::getAdjacentRegionIndex(Direction direction) const {
     int gridX = getGridX(currentRegionIndex);
     int gridY = getGridY(currentRegionIndex);

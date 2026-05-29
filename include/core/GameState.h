@@ -10,6 +10,8 @@
 #include <iosfwd>
 #include <string>
 
+class Region;
+
 class GameState {
 public:
     GameState();
@@ -37,6 +39,8 @@ public:
 
     void save(std::ostream& out) const;
     void load(std::istream& in);
+    void save(std::ostream& out, const Region* farmRegion) const;
+    void load(std::istream& in, Region* farmRegion);
 
 private:
     Player player;
