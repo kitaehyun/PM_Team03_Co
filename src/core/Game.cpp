@@ -47,6 +47,7 @@ char displayTile(char tile) {
     case 'P': return 'x';
     case 'W': return '~';
     case 'R': return '#';
+    case 'T': return 'T';
     case 'H': return 'H';
     case 'S': return 'S';
     case 'M': return 'M';
@@ -1033,7 +1034,7 @@ void Game::displayCurrentMap() const {
         std::cout << "\n";
     }
 
-    std::cout << "Legend: @ player | . clean | = farm plot | x polluted | ~ water | # ruin\n";
+    std::cout << "Legend: @ player | . clean | = farm plot | x polluted | ~ water | # ruin | T teleport\n";
     std::cout << "        S shop | M marketplace | H residence | K storage | G greenhouse | B barn | E exit | L pen\n";
     std::cout << "        l livestock | A ready | X dead | + crop | o watered | * harvest | ! contaminated\n";
 }

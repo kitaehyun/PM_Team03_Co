@@ -13,6 +13,9 @@ constexpr int PurifyCost = 25;
 constexpr int LivestockPenCost = 100;
 constexpr int PurifyExp = 10;
 constexpr int TillExp = 2;
+
+constexpr int WorldGridWidth = 3;
+constexpr int WorldGridHeight = 3;
 }
 
 Region::Region()
@@ -444,8 +447,8 @@ void Region::load(std::istream& in) {
 
     if (!loadedValidTiles) {
         tiles = createDefaultTilesForRegion(defaultRegionIndexForName(name));
-        applyNamedTiles(defaultRegionIndexForName(name));
     }
+    applyNamedTiles(defaultRegionIndexForName(name));
 
     in >> marker;
     if (marker != "[CROPS]") return;
@@ -659,6 +662,24 @@ std::string Region::makePositionKey(int x, int y) const {
 }
 
 void Region::applyNamedTiles(int regionIndex) {
+    if (regionIndex >= 0) {
+        const int gridX = regionIndex % WorldGridWidth;
+        const int gridY = regionIndex / WorldGridWidth;
+
+        if (gridY > 0) {
+            setTile(8, 0, 'T');
+        }
+        if (gridX > 0) {
+            setTile(0, 6, 'T');
+        }
+        if (gridY < WorldGridHeight - 1) {
+            setTile(8, 12, 'T');
+        }
+        if (gridX < WorldGridWidth - 1) {
+            setTile(16, 6, 'T');
+        }
+    }
+
     switch (regionIndex) {
     case 0:
         setTile(8, 6, 'B');
