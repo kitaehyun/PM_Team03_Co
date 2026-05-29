@@ -362,7 +362,7 @@ public:
     void update() override {}
 
     void interact(Player& player) override {
-        std::cout << "\n[Farm] Farm Management. (Current Level: " << level << ")" << std::endl;
+        std::cout << "\n[Greenhouse] Greenhouse Management. (Current Level: " << level << ")" << std::endl;
     }
 
     void save(std::ostream& out) const override { 

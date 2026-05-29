@@ -3,7 +3,7 @@
 #include <iostream>
 
 FarmRegion::FarmRegion(BuildingManager& bm) 
-    : Region("Farm"), buildingManager(bm) {
+    : Region("Greenhouse"), buildingManager(bm) {
     tiles = createFarmTiles();
 }
 
@@ -31,8 +31,8 @@ bool FarmRegion::plantCropAt(int x, int y, Crop* crop) {
     int currentCount = getCurrentCropCount();
     
     if (currentCount >= maxTiles) {
-        std::cout << "Farm is full! (" << currentCount << "/" << maxTiles << ")\n";
-        std::cout << "Upgrade your farm to plant more crops!\n";
+        std::cout << "Greenhouse is full! (" << currentCount << "/" << maxTiles << ")\n";
+        std::cout << "Upgrade your greenhouse to plant more crops!\n";
         delete crop;
         return false;
     }

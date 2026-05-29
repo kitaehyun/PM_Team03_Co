@@ -50,6 +50,8 @@ char displayTile(char tile) {
     case 'H': return 'H';
     case 'S': return 'S';
     case 'M': return 'M';
+    case 'K': return 'K';
+    case 'G': return 'G';
     case 'B': return 'B';
     case 'L': return 'L';
     case 'E': return 'E';
@@ -277,7 +279,7 @@ void Game::interact() {
     const char tile = region.getTile(player.getX(), player.getY());
 
     if (tile == 'S') {
-        openShop();
+        buyFromShop();
         return;
     }
 
@@ -869,12 +871,12 @@ void Game::checkBuildingPortal() {
         buildingName = "Residence";
         targetLocation = CurrentLocation::ResidenceBuilding;
         targetRegion = residenceRegion;
-    } else if (tile == 'S') {
+    } else if (tile == 'K') {
         buildingName = "Storage";
         targetLocation = CurrentLocation::StorageBuilding;
         targetRegion = storageRegion;
-    } else if (tile == 'M') {
-        buildingName = "Farm";
+    } else if (tile == 'G') {
+        buildingName = "Greenhouse";
         targetLocation = CurrentLocation::FarmBuilding;
         targetRegion = farmRegion;
     } else if (tile == 'B') {
@@ -958,7 +960,7 @@ void Game::displayCurrentMap() const {
         break;
     case CurrentLocation::FarmBuilding:
         currentRegion = farmRegion;
-        locationName = "Farm Building";
+        locationName = "Greenhouse";
         break;
     case CurrentLocation::BarnBuilding:
         currentRegion = barnRegion;
@@ -1031,8 +1033,8 @@ void Game::displayCurrentMap() const {
         std::cout << "\n";
     }
 
-    std::cout << "Legend: @ player | . clean | = farm | x polluted | ~ water | # ruin\n";
-    std::cout << "        H home | S storage/shop | M farm/market | B barn | E exit | L pen\n";
+    std::cout << "Legend: @ player | . clean | = farm plot | x polluted | ~ water | # ruin\n";
+    std::cout << "        S shop | M marketplace | H residence | K storage | G greenhouse | B barn | E exit | L pen\n";
     std::cout << "        l livestock | A ready | X dead | + crop | o watered | * harvest | ! contaminated\n";
 }
 

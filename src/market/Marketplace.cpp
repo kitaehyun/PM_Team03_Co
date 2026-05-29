@@ -216,13 +216,13 @@ void Marketplace::showBuildingUpgradeShop(Player& player, BuildingManager& build
             std::cout << "   -> MAX LEVEL\n";
         }
         
-        // 농장 정보
-        std::cout << "\n4. Farm (Level " << buildingManager.getFarm().getLevel() << "/3)\n";
+        // 온실 정보
+        std::cout << "\n4. Greenhouse (Level " << buildingManager.getFarm().getLevel() << "/3)\n";
         int farmCost = buildingManager.getFarm().getUpgradeCost();
         if (farmCost > 0) {
             std::cout << "   -> Upgrade Cost: " << farmCost << " Gold\n";
             std::cout << "   -> Reward: " << buildingManager.getFarm().getRewardExp() << " EXP\n";
-            std::cout << "   -> Benefit: Farmable Tiles " 
+            std::cout << "   -> Benefit: Farm Plot Capacity " 
                       << buildingManager.getFarm().getMaxTiles() << " -> "
                       << (buildingManager.getFarm().getLevel() == 1 ? 30 : 60) << "\n";
         } else {
@@ -311,20 +311,20 @@ void Marketplace::showBuildingUpgradeShop(Player& player, BuildingManager& build
             }
             break;
             
-        case 4: // Farm
+        case 4: // Greenhouse
             cost = buildingManager.getFarm().getUpgradeCost();
             expReward = buildingManager.getFarm().getRewardExp();
             if (cost < 0) {
-                std::cout << "\nFarm is already at MAX level!\n";
+                std::cout << "\nGreenhouse is already at MAX level!\n";
             } else if (player.getMoney() < cost) {
                 std::cout << "\nNot enough money! You need " << cost << " Gold.\n";
             } else {
                 player.spendMoney(cost);
                 buildingManager.getFarm().upgrade();
                 player.gainExp(static_cast<int>(expReward * buildingManager.getResidence().getExpMultiplier()));
-                std::cout << "\n*** FARM UPGRADED TO LEVEL " 
+                std::cout << "\n*** GREENHOUSE UPGRADED TO LEVEL " 
                           << buildingManager.getFarm().getLevel() << " ***\n";
-                std::cout << "    Can now farm up to " 
+                std::cout << "    Can now use up to " 
                           << buildingManager.getFarm().getMaxTiles() << " tiles\n";
                 std::cout << "    Gained " << expReward << " EXP!\n";
                 upgraded = true;

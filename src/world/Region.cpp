@@ -663,9 +663,11 @@ void Region::applyNamedTiles() {
         return;
     }
 
+    setTile(5, 6, 'S');
+    setTile(6, 6, 'K');
     setTile(8, 6, 'H');
-    setTile(6, 6, 'S');
-    setTile(10, 6, 'M');
+    setTile(10, 6, 'G');
+    setTile(11, 6, 'M');
     setTile(8, 8, 'B');
 }
 
