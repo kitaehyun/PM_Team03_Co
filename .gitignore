@@ -13,6 +13,8 @@ ApocalypseFarmRebirth
 *.out
 *.o
 *.obj
+*.pdb
+*.old
 
 # Runtime save files
 saves/

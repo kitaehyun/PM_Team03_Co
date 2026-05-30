@@ -198,7 +198,7 @@ void Marketplace::showBuildingUpgradeShop(Player& player, BuildingManager& build
             std::cout << "   -> Reward: " << buildingManager.getStorage().getRewardExp() << " EXP\n";
             std::cout << "   -> Benefit: Storage Slots " 
                       << buildingManager.getStorage().getMaxSlots() << " -> "
-                      << (buildingManager.getStorage().getLevel() == 1 ? 20 : 30) << "\n";
+                      << (buildingManager.getStorage().getLevel() == 1 ? 40 : 60) << "\n";
         } else {
             std::cout << "   -> MAX LEVEL\n";
         }
