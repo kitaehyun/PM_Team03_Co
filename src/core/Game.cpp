@@ -241,7 +241,11 @@ void Game::processCommand(char command) {
         break;
 
     case 'o':
-        gameState.getBuildingManager().getStorage().interact(player);
+        if (currentLocation == CurrentLocation::StorageBuilding) {
+            gameState.getBuildingManager().getStorage().interact(player);
+        } else {
+            std::cout << "You must be inside the Storage building to use storage.\n";
+        }
         break;
 
     case 'n':
@@ -556,7 +560,7 @@ void Game::buyCropSeed() {
         if (locked) {
             std::cout << " [LOCKED: Lv." << cropType.unlockLevel << " required]";
         } else if (polluted) {
-            std::cout << " [CANNOT GROW: pollution too high]";
+            std::cout << " [WARNING: may not grow in this region]";
         }
         std::cout << "\n";
     }
@@ -582,8 +586,8 @@ void Game::buyCropSeed() {
         return;
     }
     if (region.getPollutionLevel() > cropType.maxPollution) {
-        std::cout << cropType.name << " cannot grow here. Pollution too high.\n";
-        return;
+        std::cout << "Warning: " << cropType.name
+                  << " may not grow in highly polluted regions. Planting is checked separately.\n";
     }
 
     std::cout << "How many? ";
@@ -895,9 +899,6 @@ void Game::checkBuildingPortal() {
         currentLocation = targetLocation;
         player.setPosition(8, 6);
         std::cout << "Entered " << buildingName << ".\n";
-        if (targetLocation == CurrentLocation::StorageBuilding) {
-            gameState.getBuildingManager().getStorage().interact(player);
-        }
     }
 }
 

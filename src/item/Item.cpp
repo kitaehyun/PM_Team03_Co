@@ -12,13 +12,6 @@ namespace {
 constexpr int DefaultMaxStack = 64;
 
 std::string makeLegacyIdFromName(const std::string& name) {
-    if (name == "Potato") {
-        return "potato";
-    }
-    if (name == "Carrot") {
-        return "carrot";
-    }
-
     std::string id;
     for (char ch : name) {
         if (std::isspace(static_cast<unsigned char>(ch))) {
@@ -31,11 +24,7 @@ std::string makeLegacyIdFromName(const std::string& name) {
     return id;
 }
 
-int inferLegacyMaxStack(const std::string& itemId) {
-    if (itemId == "baby_chicken") {
-        return 1;
-    }
-
+int inferLegacyMaxStack(const std::string&) {
     return DefaultMaxStack;
 }
 }

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "entity/Crop.h"
-#include "entity/Livestock.h"
 
 #include <iosfwd>
 #include <map>
@@ -25,7 +24,6 @@ public:
 
     void update();
     void removeHarvestedCrops();
-    void removeDeadLivestock();
 
     bool isInside(int x, int y) const;
     char getTile(int x, int y) const;
@@ -33,7 +31,6 @@ public:
     void initializeDefaultTiles(int regionIndex);
     bool canMoveTo(int x, int y) const;
     bool canPlantAt(int x, int y) const;
-    bool canPlaceLivestockAt(int x, int y) const;
 
     // 작물 관련
     Crop* getCropAt(int x, int y);
@@ -44,19 +41,9 @@ public:
     virtual bool harvestCropAt(int x, int y, Player& player);
     void triggerDrought();
 
-    // 가축 관련
-    Livestock* getLivestockAt(int x, int y);
-    const Livestock* getLivestockAt(int x, int y) const;
-    bool hasLivestockAt(int x, int y) const;
-    bool placeLivestockAt(int x, int y, Livestock* livestock);
-    bool collectLivestockAt(int x, int y, Player& player);
-    const std::map<std::string, Livestock*>& getLivestocks() const;
-    void triggerPlague(); 
-
     // 타일 관련
     bool purifyTile(Player& player, int x, int y);
     bool tillTile(Player& player, int x, int y);
-    bool buildLivestockPen(Player& player, int x, int y);  // 축사 건설
 
     // 오염도 관련
     int getPollutionLevel() const;
@@ -82,9 +69,7 @@ private:
     std::string makePositionKey(int x, int y) const;
     void applyNamedTiles(int regionIndex);
     void clearCrops();
-    void clearLivestocks();
     void copyFrom(const Region& other);
 
-    std::map<std::string, Livestock*> livestocks;
     int pollutionLevel;
 };

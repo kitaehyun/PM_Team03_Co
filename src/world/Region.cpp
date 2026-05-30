@@ -10,7 +10,6 @@
 
 namespace {
 constexpr const char* PurifierCoreItemId = "purifier_core";
-constexpr int LivestockPenCost = 100;
 constexpr int PurifyExp = 5;
 constexpr int TillExp = 1;
 
@@ -41,7 +40,6 @@ Region::Region(const std::string& name, int regionIndex)
 
 Region::~Region() {
     clearCrops();
-    clearLivestocks();
 }
 
 Region::Region(const Region& other) {
@@ -51,7 +49,6 @@ Region::Region(const Region& other) {
 Region& Region::operator=(const Region& other) {
     if (this != &other) {
         clearCrops();
-        clearLivestocks();
         copyFrom(other);
     }
     return *this;
@@ -72,18 +69,6 @@ void Region::removeHarvestedCrops() {
         if (crop == nullptr || crop->isHarvested()) {
             delete crop;
             it = crops.erase(it);
-        } else {
-            ++it;
-        }
-    }
-}
-
-void Region::removeDeadLivestock() {
-    for (auto it = livestocks.begin(); it != livestocks.end();) {
-        Livestock* livestock = it->second;
-        if (livestock == nullptr || livestock->isDead()) {
-            delete livestock;
-            it = livestocks.erase(it);
         } else {
             ++it;
         }
@@ -124,10 +109,6 @@ bool Region::canMoveTo(int x, int y) const {
 
 bool Region::canPlantAt(int x, int y) const {
     return isInside(x, y) && getTile(x, y) == 'F' && !hasCropAt(x, y);
-}
-
-bool Region::canPlaceLivestockAt(int x, int y) const {
-    return isInside(x, y) && getTile(x, y) == 'L' && !hasLivestockAt(x, y);
 }
 
 Crop* Region::getCropAt(int x, int y) {
@@ -208,65 +189,6 @@ void Region::triggerDrought() {
     }
 }
 
-Livestock* Region::getLivestockAt(int x, int y) {
-    auto found = livestocks.find(makePositionKey(x, y));
-    return found == livestocks.end() ? nullptr : found->second;
-}
-
-const Livestock* Region::getLivestockAt(int x, int y) const {
-    auto found = livestocks.find(makePositionKey(x, y));
-    return found == livestocks.end() ? nullptr : found->second;
-}
-
-bool Region::hasLivestockAt(int x, int y) const {
-    return getLivestockAt(x, y) != nullptr;
-}
-
-bool Region::placeLivestockAt(int x, int y, Livestock* livestock) {
-    if (livestock == nullptr) {
-        return false;
-    }
-
-    if (!canPlaceLivestockAt(x, y)) {
-        delete livestock;
-        return false;
-    }
-
-    livestocks[makePositionKey(x, y)] = livestock;
-    return true;
-}
-
-bool Region::collectLivestockAt(int x, int y, Player& player) {
-    Livestock* livestock = getLivestockAt(x, y);
-    if (livestock == nullptr || livestock->isDead() || !livestock->isReadyToCollect()) {
-        return false;
-    }
-
-    Item product = livestock->collect();
-    if (product.getQuantity() > 0) {
-        if (!player.getInventory().canAddItem(product)) {
-            return false;
-        }
-
-        player.getInventory().addItem(product);
-        player.gainExp(livestock->getCollectExp());
-    }
-
-    return true;
-}
-
-const std::map<std::string, Livestock*>& Region::getLivestocks() const {
-    return livestocks;
-}
-
-void Region::triggerPlague() {
-    for (auto& pair : livestocks) {
-        if (pair.second != nullptr && !pair.second->isDead()) {
-            pair.second->kill();
-        }
-    }
-}
-
 bool Region::purifyTile(Player& player, int x, int y) {
     if (!isInside(x, y) || getTile(x, y) != 'P') {
         return false;
@@ -293,19 +215,6 @@ bool Region::tillTile(Player& player, int x, int y) {
 
     setTile(x, y, 'F');
     player.gainExp(TillExp);
-    return true;
-}
-
-bool Region::buildLivestockPen(Player& player, int x, int y) {
-    if (!isInside(x, y) || getTile(x, y) != 'C') {
-        return false;
-    }
-    if (!player.spendMoney(LivestockPenCost)) {
-        return false;
-    }
-
-    setTile(x, y, 'L');
-    player.gainExp(5);
     return true;
 }
 
@@ -357,22 +266,10 @@ void Region::save(std::ostream& out) const {
         pair.second->save(out);
     }
 
-    out << "[LIVESTOCKS]\n";
-    out << livestocks.size() << "\n";
-    for (const auto& pair : livestocks) {
-        if (pair.second == nullptr) continue;
-        const std::string& key = pair.first;
-        const std::size_t comma = key.find(',');
-        const int x = std::stoi(key.substr(0, comma));
-        const int y = std::stoi(key.substr(comma + 1));
-        out << x << " " << y << " ";
-        pair.second->save(out);
-    }
 }
 
 void Region::load(std::istream& in) {
     clearCrops();
-    clearLivestocks();
     tiles = createDefaultTilesForRegion(defaultRegionIndexForName(name));
     pollutionLevel = 80;
 
@@ -462,25 +359,6 @@ void Region::load(std::istream& in) {
             crops[makePositionKey(x, y)] = crop;
         } else {
             delete crop;
-            if (!in) break;
-        }
-    }
-
-    in >> marker;
-    if (marker != "[LIVESTOCKS]") return;
-
-    std::size_t livestockCount = 0;
-    in >> livestockCount;
-    for (std::size_t i = 0; i < livestockCount; ++i) {
-        int x = 0;
-        int y = 0;
-        in >> x >> y;
-        Livestock* livestock = new Livestock();
-        livestock->load(in);
-        if (in && isInside(x, y) && !hasLivestockAt(x, y) && !livestock->isDead()) {
-            livestocks[makePositionKey(x, y)] = livestock;
-        } else {
-            delete livestock;
             if (!in) break;
         }
     }
@@ -716,29 +594,15 @@ void Region::clearCrops() {
     crops.clear();
 }
 
-void Region::clearLivestocks() {
-    for (auto& pair : livestocks) {
-        delete pair.second;
-    }
-    livestocks.clear();
-}
-
 void Region::copyFrom(const Region& other) {
     name = other.name;
     tiles = other.tiles;
     pollutionLevel = other.pollutionLevel;
     crops.clear();
-    livestocks.clear();
 
     for (const auto& pair : other.crops) {
         if (pair.second != nullptr) {
             crops[pair.first] = new Crop(*pair.second);
-        }
-    }
-
-    for (const auto& pair : other.livestocks) {
-        if (pair.second != nullptr) {
-            livestocks[pair.first] = new Livestock(*pair.second);
         }
     }
 }

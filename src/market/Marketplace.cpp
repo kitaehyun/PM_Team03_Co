@@ -10,14 +10,7 @@
 #include <ostream>
 #include <sstream>
 
-Marketplace::Marketplace()
-    : prices{
-          {"potato", {20, 20, 10, 35}},
-          {"carrot", {35, 35, 20, 55}},
-          {"purifier_core", {40, 40, 20, 70}},
-          {"wood_plank", {10, 10, 5, 20}},
-          {"metal_part", {25, 25, 10, 45}},
-      } {}
+Marketplace::Marketplace() = default;
 
 int Marketplace::getPrice(const std::string& itemName) const {
     return getSellPrice(itemName);

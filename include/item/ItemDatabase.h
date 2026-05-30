@@ -6,10 +6,8 @@
 enum class ItemType {
     Seed,
     CropProduct,
-    AnimalProduct,
     PurificationItem,
     BuildingUpgradeItem,
-    BabyAnimal,
     Misc
 };
 
