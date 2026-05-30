@@ -13,6 +13,7 @@ struct LivestockType {
     int price;            // 구매 가격
     std::string product;  // 생산품 이름
     int productionTime;   // 생산 시간 (일)
+    int collectExp;       // 생산품 수거 경험치
 };
 
 class Livestock : public Entity {
@@ -36,6 +37,7 @@ public:
     int getMaxPollution() const;
     int getUnlockLevel() const;
     int getPrice() const;
+    int getCollectExp() const;
 
     void save(std::ostream& out) const override;
     void load(std::istream& in) override;

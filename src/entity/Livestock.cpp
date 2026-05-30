@@ -32,7 +32,7 @@ void Livestock::interact(Player& player) {
     if (isReadyToCollect()) {
         Item product = collect();
         player.getInventory().addItem(product);
-        player.gainExp(8);
+        player.gainExp(getCollectExp());
     }
 }
 
@@ -77,6 +77,10 @@ int Livestock::getUnlockLevel() const {
 
 int Livestock::getPrice() const {
     return livestockType.price;
+}
+
+int Livestock::getCollectExp() const {
+    return livestockType.collectExp;
 }
 
 void Livestock::save(std::ostream& out) const {

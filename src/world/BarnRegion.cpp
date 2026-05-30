@@ -4,10 +4,6 @@
 #include "player/Player.h"
 #include <iostream>
 
-namespace {
-constexpr int ProductCollectionExp = 8;
-}
-
 BarnRegion::BarnRegion(BuildingManager& bm) 
     : Region("Barn"), buildingManager(bm) {
     tiles = createBarnTiles();
@@ -128,7 +124,7 @@ void BarnRegion::showAnimalMenu(Player& player, BuildingManager& buildingManager
                     Item product = animal->collect();
                     if (product.getQuantity() > 0 && player.getInventory().addItem(product)) {
                         collected++;
-                        gainedExp += buildingManager.applyResidenceExpBonus(ProductCollectionExp);
+                        gainedExp += buildingManager.applyResidenceExpBonus(animal->getCollectExp());
                     }
                 }
             }

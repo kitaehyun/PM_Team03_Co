@@ -27,9 +27,9 @@ private:
     
     // 업그레이드 데이터 표 (인덱스 = 목표 레벨)
     // [0]과 [1]은 사용하지 않음 (1레벨은 기본이므로 비용 0)
-    // [2]: 2레벨로 갈 때 400 골드 필요, 10 경험치 보상
-    // [3]: 3레벨로 갈 때 1200 골드 필요, 20 경험치 보상
-    UpgradeInfo table[4] = { {0,0}, {0,0}, {400, 10}, {1200, 20} };
+    // [2]: 2레벨로 갈 때 400 골드 필요, 30 경험치 보상
+    // [3]: 3레벨로 갈 때 1200 골드 필요, 80 경험치 보상
+    UpgradeInfo table[4] = { {0,0}, {0,0}, {400, 30}, {1200, 80} };
 
 public:
     // 고유 ID 201번과 "Residence"라는 이름으로 부모(Entity)를 초기화합니다.
@@ -79,7 +79,7 @@ public:
 class Storage : public Entity {
 private:
     int level = 1;
-    UpgradeInfo table[4] = { {0,0}, {0,0}, {300, 5}, {800, 12} };
+    UpgradeInfo table[4] = { {0,0}, {0,0}, {300, 25}, {800, 70} };
     
     // 레벨별 제공하는 창고 최대 칸 수 (1레벨: 20칸, 2레벨: 40칸, 3레벨: 60칸)
     int slots[4] = { 0, 20, 40, 60 };
@@ -363,7 +363,7 @@ class Livestock;  // 전방 선언
 class Barn : public Entity {
 private:
     int level = 1;
-    UpgradeInfo table[4] = { {0,0}, {0,0}, {500, 8}, {1500, 18} };
+    UpgradeInfo table[4] = { {0,0}, {0,0}, {500, 35}, {1500, 90} };
     std::vector<Livestock*> animals;  // 사육 중인 가축 목록
 
 public:
@@ -438,7 +438,7 @@ public:
 class Farm : public Entity {
 private:
     int level = 1;
-    UpgradeInfo table[4] = { {0,0}, {0,0}, {600, 15}, {2000, 20} };
+    UpgradeInfo table[4] = { {0,0}, {0,0}, {600, 40}, {2000, 100} };
 
 public:
     // 고유 ID 204번, 이름 "Farm" 설정

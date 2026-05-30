@@ -11,8 +11,8 @@
 namespace {
 constexpr const char* PurifierCoreItemId = "purifier_core";
 constexpr int LivestockPenCost = 100;
-constexpr int PurifyExp = 10;
-constexpr int TillExp = 2;
+constexpr int PurifyExp = 5;
+constexpr int TillExp = 1;
 
 constexpr int WorldGridWidth = 3;
 constexpr int WorldGridHeight = 3;
@@ -249,7 +249,7 @@ bool Region::collectLivestockAt(int x, int y, Player& player) {
         }
 
         player.getInventory().addItem(product);
-        player.gainExp(8);
+        player.gainExp(livestock->getCollectExp());
     }
 
     return true;
