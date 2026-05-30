@@ -42,6 +42,8 @@ void BarnRegion::showAnimalMenu(Player& player, BuildingManager& buildingManager
         std::cout << "1. Buy Animal\n";
         std::cout << "2. View Animals\n";
         std::cout << "3. Collect Products\n";
+        std::cout << "4. Remove Animal\n";
+        std::cout << "5. Remove Dead Animals\n";
         std::cout << "0. Exit\n";
         std::cout << "================================\n";
         std::cout << "> ";
@@ -137,6 +139,63 @@ void BarnRegion::showAnimalMenu(Player& player, BuildingManager& buildingManager
             }
             if (skipped > 0) {
                 std::cout << skipped << " products were left uncollected because inventory is full.\n";
+            }
+        } else if (choice == 4) {
+            auto& animals = barn.getAnimals();
+            if (animals.empty()) {
+                std::cout << "No animals to remove.\n";
+                continue;
+            }
+
+            std::cout << "\n=== Select Animal to Remove ===\n";
+            for (size_t i = 0; i < animals.size(); ++i) {
+                const Livestock* animal = animals[i];
+                if (animal) {
+                    std::cout << (i + 1) << ". " << animal->getName();
+                    if (animal->isDead()) {
+                        std::cout << " [DEAD]";
+                    } else if (animal->isReadyToCollect()) {
+                        std::cout << " [READY]";
+                    } else {
+                        std::cout << " (" << animal->getDaysSinceLastCollection()
+                                  << "/" << animal->getProductionTime() << " days)";
+                    }
+                    std::cout << "\n";
+                }
+            }
+            std::cout << "0. Cancel\n> ";
+
+            int animalChoice = 0;
+            if (!(std::cin >> animalChoice)) {
+                std::cin.clear();
+                std::cin.ignore(10000, '\n');
+                std::cout << "Invalid input.\n";
+                continue;
+            }
+
+            if (animalChoice == 0) {
+                continue;
+            }
+
+            if (animalChoice < 1 || animalChoice > static_cast<int>(animals.size())) {
+                std::cout << "Invalid animal number.\n";
+                continue;
+            }
+
+            const std::string removedName = animals[static_cast<std::size_t>(animalChoice - 1)] == nullptr
+                                                ? "Unknown"
+                                                : animals[static_cast<std::size_t>(animalChoice - 1)]->getName();
+            if (barn.removeAnimalAt(static_cast<std::size_t>(animalChoice - 1))) {
+                std::cout << "Removed " << removedName << " from the Barn.\n";
+            } else {
+                std::cout << "Could not remove animal.\n";
+            }
+        } else if (choice == 5) {
+            const int removedCount = barn.removeDeadAnimals();
+            if (removedCount > 0) {
+                std::cout << "Removed " << removedCount << " dead animals from the Barn.\n";
+            } else {
+                std::cout << "No dead animals to remove.\n";
             }
         }
     }

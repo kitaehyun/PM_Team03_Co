@@ -111,3 +111,29 @@ void Barn::clearAnimals() {
     }
     animals.clear();
 }
+
+int Barn::removeDeadAnimals() {
+    int removedCount = 0;
+    for (auto it = animals.begin(); it != animals.end();) {
+        Livestock* animal = *it;
+        if (animal == nullptr || animal->isDead()) {
+            delete animal;
+            it = animals.erase(it);
+            ++removedCount;
+        } else {
+            ++it;
+        }
+    }
+
+    return removedCount;
+}
+
+bool Barn::removeAnimalAt(std::size_t index) {
+    if (index >= animals.size()) {
+        return false;
+    }
+
+    delete animals[index];
+    animals.erase(animals.begin() + static_cast<std::vector<Livestock*>::difference_type>(index));
+    return true;
+}

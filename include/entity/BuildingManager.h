@@ -1,5 +1,6 @@
 #pragma once 
 #include <iostream>
+#include <cstddef>
 #include <vector>
 #include "entity/Entity.h" // 맵 배치 및 상호작용을 위해 Entity 인터페이스(부모)를 가져옵니다.
 #include "item/Inventory.h"
@@ -423,6 +424,8 @@ public:
     
     void triggerPlague();
     void clearAnimals();
+    int removeDeadAnimals();
+    bool removeAnimalAt(std::size_t index);
     
     void setLevel(int lvl) { level = lvl; }
     void upgrade() { if (level < 3) level++; }
