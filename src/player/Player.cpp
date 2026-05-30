@@ -23,7 +23,7 @@ int clampLevel(int level) {
 
 Player::Player() : level(1), exp(0), money(500), x(6), y(5) {
     updateInventoryCapacity();
-    inventory.addItem(Item("fluorescent_radish_seed", "형광무씨앗", 5, 12, 10));
+    inventory.addItem(Item("fluorescent_radish_seed", "형광무씨앗", 5, 12, 64));
 }
 
 void Player::gainExp(int amount) {
@@ -130,21 +130,20 @@ const Inventory& Player::getInventory() const {
 }
 
 int Player::getInventoryCapacity() const {
-    int capacity = 8;
-    if (level >= 5) {
-        capacity += 2;
-    }
-    if (level >= 10) {
-        capacity += 2;
+    if (level >= 20) {
+        return 32;
     }
     if (level >= 15) {
-        capacity += 2;
+        return 28;
     }
-    if (level >= 20) {
-        capacity += 2;
+    if (level >= 10) {
+        return 24;
+    }
+    if (level >= 5) {
+        return 20;
     }
 
-    return capacity;
+    return 16;
 }
 
 void Player::updateInventoryCapacity() {

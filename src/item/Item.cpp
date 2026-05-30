@@ -9,7 +9,7 @@
 #include <vector>
 
 namespace {
-constexpr int DefaultMaxStack = 10;
+constexpr int DefaultMaxStack = 64;
 
 std::string makeLegacyIdFromName(const std::string& name) {
     if (name == "Potato") {

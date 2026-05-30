@@ -10,7 +10,7 @@
 
 class Inventory {
 public:
-    explicit Inventory(int maxSlots = 8);
+    explicit Inventory(int maxSlots = 16);
 
     bool addItem(const Item& item);
     bool canAddItem(const Item& item) const;
@@ -39,7 +39,7 @@ private:
     int maxSlots;
 };
 
-inline Inventory::Inventory(int maxSlots) : maxSlots(maxSlots > 0 ? maxSlots : 8) {}
+inline Inventory::Inventory(int maxSlots) : maxSlots(maxSlots > 0 ? maxSlots : 16) {}
 
 inline bool Inventory::addItem(const Item& item) {
     if (!canAddItem(item)) {

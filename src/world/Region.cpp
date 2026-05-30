@@ -9,7 +9,7 @@
 #include <vector>
 
 namespace {
-constexpr int PurifyCost = 25;
+constexpr const char* PurifierCoreItemId = "purifier_core";
 constexpr int LivestockPenCost = 100;
 constexpr int PurifyExp = 10;
 constexpr int TillExp = 2;
@@ -272,7 +272,11 @@ bool Region::purifyTile(Player& player, int x, int y) {
         return false;
     }
 
-    if (!player.spendMoney(PurifyCost)) {
+    if (!player.getInventory().hasItem(PurifierCoreItemId, 1)) {
+        return false;
+    }
+
+    if (!player.getInventory().removeItem(PurifierCoreItemId, 1)) {
         return false;
     }
 

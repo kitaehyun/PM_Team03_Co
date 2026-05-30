@@ -131,7 +131,7 @@ Item Crop::createHarvestItem() const {
         int finalPrice = getGradePrice(grade);
         const ItemData* itemData = itemDatabase.findItem(cropType.productItemId);
         const std::string displayName = gradeLabel(grade) + (itemData == nullptr ? name : itemData->name);
-        const int maxStack = itemData == nullptr ? 10 : itemData->maxStack;
+        const int maxStack = itemData == nullptr ? 64 : itemData->maxStack;
         return Item(cropType.productItemId + gradeSuffix(grade), displayName, 1, finalPrice, maxStack);
     }
 
@@ -139,7 +139,7 @@ Item Crop::createHarvestItem() const {
     if (contaminated && !harvested) {
         const ItemData* itemData = itemDatabase.findItem(cropType.witheredItemId);
         const std::string displayName = itemData == nullptr ? "[시든]" + name : itemData->name;
-        const int maxStack = itemData == nullptr ? 10 : itemData->maxStack;
+        const int maxStack = itemData == nullptr ? 64 : itemData->maxStack;
         return Item(cropType.witheredItemId, displayName, 1, 1, maxStack);
     }
 
