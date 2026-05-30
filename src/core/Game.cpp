@@ -201,12 +201,21 @@ void Game::processCommand(char command) {
         break;
 
     case 'h':
+    {
+        const Crop* crop = region->getCropAt(player.getX(), player.getY());
+        const int harvestExp = (crop != nullptr && !crop->isContaminated())
+                                   ? gameState.getBuildingManager().applyResidenceExpBonus(crop->getHarvestExp())
+                                   : 0;
         if (region->harvestCropAt(player.getX(), player.getY(), player)) {
+            if (harvestExp > 0) {
+                player.gainExp(harvestExp);
+            }
             std::cout << "Harvested the crop.\n";
         } else {
             std::cout << "No harvestable crop here.\n";
         }
         break;
+    }
 
     case 'b':
     case 'c':

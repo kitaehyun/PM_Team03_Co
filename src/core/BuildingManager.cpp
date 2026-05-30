@@ -27,6 +27,7 @@ void BuildingManager::save(std::ostream& out) const {
 // ==========================================
 
 void BuildingManager::load(std::istream& in) {
+    residenceExpRemainder = 0.0;
     std::string marker;
 
     if (!(in >> marker) || marker != "[RESIDENCE]") {

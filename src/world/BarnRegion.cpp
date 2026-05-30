@@ -4,6 +4,10 @@
 #include "player/Player.h"
 #include <iostream>
 
+namespace {
+constexpr int ProductCollectionExp = 8;
+}
+
 BarnRegion::BarnRegion(BuildingManager& bm) 
     : Region("Barn"), buildingManager(bm) {
     tiles = createBarnTiles();
@@ -109,14 +113,31 @@ void BarnRegion::showAnimalMenu(Player& player, BuildingManager& buildingManager
         } else if (choice == 3) {
             // 생산품 수거
             int collected = 0;
+            int skipped = 0;
+            int gainedExp = 0;
             for (auto* animal : barn.getAnimals()) {
                 if (animal && animal->isReadyToCollect()) {
+                    Item expectedProduct(animal->getProductName(), 1, static_cast<int>(animal->getPrice() * 0.2));
+                    if (!player.getInventory().canAddItem(expectedProduct)) {
+                        skipped++;
+                        continue;
+                    }
+
                     Item product = animal->collect();
-                    player.getInventory().addItem(product);
-                    collected++;
+                    if (product.getQuantity() > 0 && player.getInventory().addItem(product)) {
+                        collected++;
+                        gainedExp += buildingManager.applyResidenceExpBonus(ProductCollectionExp);
+                    }
                 }
             }
             std::cout << "Collected " << collected << " products!\n";
+            if (gainedExp > 0) {
+                player.gainExp(gainedExp);
+                std::cout << "Gained " << gainedExp << " EXP!\n";
+            }
+            if (skipped > 0) {
+                std::cout << skipped << " products were left uncollected because inventory is full.\n";
+            }
         }
     }
 }

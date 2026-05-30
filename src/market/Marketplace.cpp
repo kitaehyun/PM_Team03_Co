@@ -261,7 +261,7 @@ void Marketplace::showBuildingUpgradeShop(Player& player, BuildingManager& build
             } else {
                 player.spendMoney(cost);
                 buildingManager.getResidence().upgrade();
-                player.gainExp(static_cast<int>(expReward * buildingManager.getResidence().getExpMultiplier()));
+                player.gainExp(expReward);
                 std::cout << "\n*** RESIDENCE UPGRADED TO LEVEL " 
                           << buildingManager.getResidence().getLevel() << " ***\n";
                 std::cout << "    Exp multiplier is now " 
@@ -281,7 +281,7 @@ void Marketplace::showBuildingUpgradeShop(Player& player, BuildingManager& build
             } else {
                 player.spendMoney(cost);
                 buildingManager.getStorage().upgrade();
-                player.gainExp(static_cast<int>(expReward * buildingManager.getResidence().getExpMultiplier()));
+                player.gainExp(expReward);
                 std::cout << "\n*** STORAGE UPGRADED TO LEVEL " 
                           << buildingManager.getStorage().getLevel() << " ***\n";
                 std::cout << "    Storage capacity is now " 
@@ -301,7 +301,7 @@ void Marketplace::showBuildingUpgradeShop(Player& player, BuildingManager& build
             } else {
                 player.spendMoney(cost);
                 buildingManager.getBarn().upgrade();
-                player.gainExp(static_cast<int>(expReward * buildingManager.getResidence().getExpMultiplier()));
+                player.gainExp(expReward);
                 std::cout << "\n*** BARN UPGRADED TO LEVEL " 
                           << buildingManager.getBarn().getLevel() << " ***\n";
                 std::cout << "    Can now raise up to " 
@@ -321,7 +321,7 @@ void Marketplace::showBuildingUpgradeShop(Player& player, BuildingManager& build
             } else {
                 player.spendMoney(cost);
                 buildingManager.getFarm().upgrade();
-                player.gainExp(static_cast<int>(expReward * buildingManager.getResidence().getExpMultiplier()));
+                player.gainExp(expReward);
                 std::cout << "\n*** GREENHOUSE UPGRADED TO LEVEL " 
                           << buildingManager.getFarm().getLevel() << " ***\n";
                 std::cout << "    Can now use up to " 

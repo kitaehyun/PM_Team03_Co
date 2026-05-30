@@ -485,6 +485,7 @@ private:
     Storage storage;
     Barn barn;
     Farm farm;
+    double residenceExpRemainder = 0.0;
 
 public:
     // 컴파일러가 기본 생성자를 알아서 만들도록 지정 (초기화할 특별한 내용이 없음)
@@ -501,6 +502,26 @@ public:
     const Storage& getStorage() const { return storage; }
     const Barn& getBarn() const { return barn; }
     const Farm& getFarm() const { return farm; }
+
+    int applyResidenceExpBonus(int baseExp) {
+        if (baseExp <= 0) {
+            return 0;
+        }
+
+        const double scaledExp = baseExp * residence.getExpMultiplier() + residenceExpRemainder;
+        const int adjustedExp = static_cast<int>(scaledExp + 0.0001);
+        residenceExpRemainder = scaledExp - adjustedExp;
+        if (residenceExpRemainder < 0.0) {
+            residenceExpRemainder = 0.0;
+        }
+
+        if (adjustedExp < 1) {
+            residenceExpRemainder = 0.0;
+            return 1;
+        }
+
+        return adjustedExp;
+    }
 
     void save(std::ostream& out) const;
     void load(std::istream& in);

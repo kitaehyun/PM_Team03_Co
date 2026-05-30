@@ -192,9 +192,6 @@ bool Region::harvestCropAt(int x, int y, Player& player) {
         if (!player.getInventory().addItem(harvestedItem)) {
             return false;
         }
-        if (!crop->isContaminated()) {
-            player.gainExp(crop->getHarvestExp());
-        }
     }
 
     crop->markHarvested();
