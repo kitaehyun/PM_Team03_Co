@@ -121,11 +121,11 @@ void Player::move(int dx, int dy) {
     y += dy;
 }
 
-Inventory& Player::getInventory() {
+Inventory<Item>& Player::getInventory() {
     return inventory;
 }
 
-const Inventory& Player::getInventory() const {
+const Inventory<Item>& Player::getInventory() const {
     return inventory;
 }
 

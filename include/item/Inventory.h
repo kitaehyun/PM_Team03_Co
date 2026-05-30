@@ -8,22 +8,23 @@
 #include <string>
 #include <vector>
 
+template <typename T>
 class Inventory {
 public:
     explicit Inventory(int maxSlots = 16);
 
-    bool addItem(const Item& item);
-    bool canAddItem(const Item& item) const;
+    bool addItem(const T& item);
+    bool canAddItem(const T& item) const;
     bool removeItem(const std::string& itemId, int quantity);
     bool hasItem(const std::string& itemId, int quantity) const;
-    Item* findItem(const std::string& itemId);
-    const Item* findItem(const std::string& itemId) const;
+    T* findItem(const std::string& itemId);
+    const T* findItem(const std::string& itemId) const;
     int getTotalQuantity(const std::string& itemId) const;
     int getUsedSlots() const;
     int getMaxSlots() const;
     void setMaxSlots(int newMaxSlots);
     bool swapSlots(int indexA, int indexB);
-    const std::vector<Item>& getSlots() const;
+    const std::vector<T>& getSlots() const;
 
     void print() const;
 
@@ -31,17 +32,19 @@ public:
     void load(std::istream& in);
 
 private:
-    static bool itemMatches(const Item& item, const std::string& itemId);
-    static bool addItemToSlots(std::vector<Item>& targetSlots, int slotLimit, const Item& item);
+    static bool itemMatches(const T& item, const std::string& itemId);
+    static bool addItemToSlots(std::vector<T>& targetSlots, int slotLimit, const T& item);
     void compactStacks();
 
-    std::vector<Item> slots;
+    std::vector<T> slots;
     int maxSlots;
 };
 
-inline Inventory::Inventory(int maxSlots) : maxSlots(maxSlots > 0 ? maxSlots : 16) {}
+template <typename T>
+inline Inventory<T>::Inventory(int maxSlots) : maxSlots(maxSlots > 0 ? maxSlots : 16) {}
 
-inline bool Inventory::addItem(const Item& item) {
+template <typename T>
+inline bool Inventory<T>::addItem(const T& item) {
     if (!canAddItem(item)) {
         return false;
     }
@@ -49,19 +52,21 @@ inline bool Inventory::addItem(const Item& item) {
     return addItemToSlots(slots, maxSlots, item);
 }
 
-inline bool Inventory::canAddItem(const Item& item) const {
-    std::vector<Item> simulatedSlots = slots;
+template <typename T>
+inline bool Inventory<T>::canAddItem(const T& item) const {
+    std::vector<T> simulatedSlots = slots;
     return addItemToSlots(simulatedSlots, maxSlots, item);
 }
 
-inline bool Inventory::removeItem(const std::string& itemId, int quantity) {
+template <typename T>
+inline bool Inventory<T>::removeItem(const std::string& itemId, int quantity) {
     if (quantity <= 0 || getTotalQuantity(itemId) < quantity) {
         return false;
     }
 
     int remaining = quantity;
     for (std::size_t i = 0; i < slots.size() && remaining > 0;) {
-        Item& slot = slots[i];
+        T& slot = slots[i];
         if (!itemMatches(slot, itemId)) {
             ++i;
             continue;
@@ -72,7 +77,7 @@ inline bool Inventory::removeItem(const std::string& itemId, int quantity) {
         remaining -= removedQuantity;
 
         if (slot.getQuantity() == 0) {
-            slots.erase(slots.begin() + static_cast<std::vector<Item>::difference_type>(i));
+            slots.erase(slots.begin() + static_cast<typename std::vector<T>::difference_type>(i));
         } else {
             ++i;
         }
@@ -82,12 +87,14 @@ inline bool Inventory::removeItem(const std::string& itemId, int quantity) {
     return true;
 }
 
-inline bool Inventory::hasItem(const std::string& itemId, int quantity) const {
+template <typename T>
+inline bool Inventory<T>::hasItem(const std::string& itemId, int quantity) const {
     return quantity > 0 && getTotalQuantity(itemId) >= quantity;
 }
 
-inline Item* Inventory::findItem(const std::string& itemId) {
-    for (Item& slot : slots) {
+template <typename T>
+inline T* Inventory<T>::findItem(const std::string& itemId) {
+    for (T& slot : slots) {
         if (itemMatches(slot, itemId)) {
             return &slot;
         }
@@ -96,8 +103,9 @@ inline Item* Inventory::findItem(const std::string& itemId) {
     return nullptr;
 }
 
-inline const Item* Inventory::findItem(const std::string& itemId) const {
-    for (const Item& slot : slots) {
+template <typename T>
+inline const T* Inventory<T>::findItem(const std::string& itemId) const {
+    for (const T& slot : slots) {
         if (itemMatches(slot, itemId)) {
             return &slot;
         }
@@ -106,9 +114,10 @@ inline const Item* Inventory::findItem(const std::string& itemId) const {
     return nullptr;
 }
 
-inline int Inventory::getTotalQuantity(const std::string& itemId) const {
+template <typename T>
+inline int Inventory<T>::getTotalQuantity(const std::string& itemId) const {
     int total = 0;
-    for (const Item& slot : slots) {
+    for (const T& slot : slots) {
         if (itemMatches(slot, itemId)) {
             total += slot.getQuantity();
         }
@@ -117,20 +126,24 @@ inline int Inventory::getTotalQuantity(const std::string& itemId) const {
     return total;
 }
 
-inline int Inventory::getUsedSlots() const {
+template <typename T>
+inline int Inventory<T>::getUsedSlots() const {
     return static_cast<int>(slots.size());
 }
 
-inline int Inventory::getMaxSlots() const {
+template <typename T>
+inline int Inventory<T>::getMaxSlots() const {
     return maxSlots;
 }
 
-inline void Inventory::setMaxSlots(int newMaxSlots) {
+template <typename T>
+inline void Inventory<T>::setMaxSlots(int newMaxSlots) {
     const int normalizedMaxSlots = newMaxSlots > 0 ? newMaxSlots : 1;
     maxSlots = std::max(maxSlots, std::max(normalizedMaxSlots, getUsedSlots()));
 }
 
-inline bool Inventory::swapSlots(int indexA, int indexB) {
+template <typename T>
+inline bool Inventory<T>::swapSlots(int indexA, int indexB) {
     if (indexA < 0 || indexB < 0 ||
         indexA >= getUsedSlots() || indexB >= getUsedSlots()) {
         return false;
@@ -140,11 +153,13 @@ inline bool Inventory::swapSlots(int indexA, int indexB) {
     return true;
 }
 
-inline const std::vector<Item>& Inventory::getSlots() const {
+template <typename T>
+inline const std::vector<T>& Inventory<T>::getSlots() const {
     return slots;
 }
 
-inline void Inventory::print() const {
+template <typename T>
+inline void Inventory<T>::print() const {
     if (slots.empty()) {
         std::cout << "Inventory is empty. Slots: 0/" << maxSlots << "\n";
         return;
@@ -152,7 +167,7 @@ inline void Inventory::print() const {
 
     std::cout << "Inventory slots: " << getUsedSlots() << "/" << maxSlots << "\n";
     for (std::size_t i = 0; i < slots.size(); ++i) {
-        const Item& item = slots[i];
+        const T& item = slots[i];
         std::cout << "- Slot " << i << ": " << item.getName()
                   << " [" << item.getId() << "]"
                   << " x" << item.getQuantity()
@@ -161,14 +176,16 @@ inline void Inventory::print() const {
     }
 }
 
-inline void Inventory::save(std::ostream& out) const {
+template <typename T>
+inline void Inventory<T>::save(std::ostream& out) const {
     out << maxSlots << " " << slots.size() << "\n";
-    for (const Item& item : slots) {
+    for (const T& item : slots) {
         out << item << "\n";
     }
 }
 
-inline void Inventory::load(std::istream& in) {
+template <typename T>
+inline void Inventory<T>::load(std::istream& in) {
     slots.clear();
 
     std::string headerLine;
@@ -200,7 +217,7 @@ inline void Inventory::load(std::istream& in) {
     }
 
     for (std::size_t i = 0; i < itemCount; ++i) {
-        Item item;
+        T item;
         in >> item;
         if (!in) {
             return;
@@ -217,11 +234,13 @@ inline void Inventory::load(std::istream& in) {
     }
 }
 
-inline bool Inventory::itemMatches(const Item& item, const std::string& itemId) {
+template <typename T>
+inline bool Inventory<T>::itemMatches(const T& item, const std::string& itemId) {
     return item.getId() == itemId || item.getName() == itemId;
 }
 
-inline void Inventory::compactStacks() {
+template <typename T>
+inline void Inventory<T>::compactStacks() {
     for (std::size_t i = 0; i < slots.size(); ++i) {
         for (std::size_t j = i + 1; j < slots.size();) {
             if (!slots[i].canStackWith(slots[j])) {
@@ -234,7 +253,7 @@ inline void Inventory::compactStacks() {
             slots[j].setQuantity(slots[j].getQuantity() - movedQuantity);
 
             if (slots[j].getQuantity() == 0) {
-                slots.erase(slots.begin() + static_cast<std::vector<Item>::difference_type>(j));
+                slots.erase(slots.begin() + static_cast<typename std::vector<T>::difference_type>(j));
             } else {
                 ++j;
             }
@@ -242,13 +261,14 @@ inline void Inventory::compactStacks() {
     }
 }
 
-inline bool Inventory::addItemToSlots(std::vector<Item>& targetSlots, int slotLimit, const Item& item) {
+template <typename T>
+inline bool Inventory<T>::addItemToSlots(std::vector<T>& targetSlots, int slotLimit, const T& item) {
     int remainingQuantity = item.getQuantity();
     if (remainingQuantity <= 0 || slotLimit < 0) {
         return false;
     }
 
-    for (Item& slot : targetSlots) {
+    for (T& slot : targetSlots) {
         if (!slot.canStackWith(item)) {
             continue;
         }
@@ -268,7 +288,7 @@ inline bool Inventory::addItemToSlots(std::vector<Item>& targetSlots, int slotLi
         }
 
         const int stackQuantity = std::min(std::max(item.getMaxStack(), 1), remainingQuantity);
-        Item newStack = item;
+        T newStack = item;
         newStack.setQuantity(stackQuantity);
         targetSlots.push_back(newStack);
         remainingQuantity -= stackQuantity;

@@ -83,7 +83,7 @@ private:
     
     // 레벨별 제공하는 창고 최대 칸 수 (1레벨: 20칸, 2레벨: 40칸, 3레벨: 60칸)
     int slots[4] = { 0, 20, 40, 60 };
-    Inventory warehouse;
+    Inventory<Item> warehouse;
 
 public:
     // 고유 ID 202번, 이름 "Storage" 설정

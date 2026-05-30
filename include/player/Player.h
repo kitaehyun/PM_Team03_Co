@@ -24,8 +24,8 @@ public:
     void setPosition(int x, int y);
     void move(int dx, int dy);
 
-    Inventory& getInventory();
-    const Inventory& getInventory() const;
+    Inventory<Item>& getInventory();
+    const Inventory<Item>& getInventory() const;
 
     int getInventoryCapacity() const;
     void updateInventoryCapacity();
@@ -39,5 +39,5 @@ private:
     int money;
     int x;
     int y;
-    Inventory inventory;
+    Inventory<Item> inventory;
 };
